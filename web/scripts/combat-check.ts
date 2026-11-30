@@ -6,7 +6,7 @@ import { currentIntent, endTurn, intentView, playCard, scaledDamage, startCombat
 import { rewardPool } from '../src/game/cards';
 import { generateAct, mapProblems } from '../src/game/map';
 import { actHpTarget, applyActFloor, applyOffer, rollActOffers } from '../src/game/offers';
-import { attackPose, critterForEnemy, poseForPlay } from '../src/game/critters';
+import { attackPose, critterForEnemy, poseForPlay } from '../src/game/critter-poses';
 import type { ActOffer } from '../src/game/types';
 import { nextRand } from '../src/game/rng';
 import type { CardInstance, CombatState } from '../src/game/types';
