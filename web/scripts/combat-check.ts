@@ -6,6 +6,7 @@ import { currentIntent, endTurn, intentView, playCard, scaledDamage, startCombat
 import { rewardPool } from '../src/game/cards';
 import { generateAct, mapProblems } from '../src/game/map';
 import { actHpTarget, applyActFloor, applyOffer, rollActOffers } from '../src/game/offers';
+import { attackPose, critterForEnemy, poseForPlay } from '../src/game/critters';
 import type { ActOffer } from '../src/game/types';
 import { nextRand } from '../src/game/rng';
 import type { CardInstance, CombatState } from '../src/game/types';
@@ -258,6 +259,17 @@ const quiet = () => 0.2;
   const foe = combat.enemies[0]!;
   assert(foe.hp === 22, `scratch damage hp ${foe.hp}`);
   assert(foe.poison === 2, `scratch poison ${foe.poison}`);
+
+  assert(poseForPlay('lead', 'Play Bark.') === 'bark', 'bark pose');
+  assert(poseForPlay('lead', 'Play Bark+.') === 'bark', 'upgraded bark pose');
+  assert(poseForPlay('lead', 'Play Nip.') === 'bite', 'nip is a bite');
+  assert(poseForPlay('cat', 'Play Hairball.') === 'hairball', 'hairball pose');
+  assert(poseForPlay('cat', 'Play Scratch.') === 'scratch', 'scratch pose');
+  assert(poseForPlay('cat', 'Play Pounce.') === 'pounce', 'pounce pose');
+  assert(attackPose('goose') === 'peck', 'goose pecks');
+  assert(attackPose('dog') === 'bite', 'dog bites');
+  assert(critterForEnemy('raccoon')?.kind === 'raccoon', 'raccoon is jointed');
+  assert(critterForEnemy('van') === null, 'van stays a portrait');
 }
 
 if (failed) {
