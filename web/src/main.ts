@@ -1,22 +1,25 @@
 import './style.css';
+import './puppets.css';
 import fieldUrl from './assets/combat/field.webp';
-import leadUrl from './assets/combat/lead.webp';
-import raccoonUrl from './assets/combat/raccoon.webp';
-import strayUrl from './assets/combat/stray.webp';
-import kitUrl from './assets/combat/kit.webp';
-import gooseUrl from './assets/combat/goose.webp';
-import coyoteUrl from './assets/combat/coyote.webp';
-import nightUrl from './assets/combat/night.webp';
 import vanUrl from './assets/combat/van.webp';
 import truckUrl from './assets/combat/truck.webp';
 import wardenUrl from './assets/combat/warden.webp';
 import officerUrl from './assets/combat/officer.webp';
-import fleasUrl from './assets/combat/fleas.webp';
 import poundUrl from './assets/combat/pound.webp';
 import captainUrl from './assets/combat/captain.webp';
 import { initNativeShell } from './native';
+import { playCritterPose } from './critter-fx';
 import { cardName, cardText, getCard } from './game/cards';
 import { CHARACTERS, getCharacter, type CharacterId } from './game/characters';
+import {
+  attackPose,
+  callPose,
+  critterForEnemy,
+  critterForHero,
+  critterHtml,
+  poseForPlay,
+  type CritterKind,
+} from './game/critters';
 import { intentView } from './game/combat';
 import { getEncounter, getEnemy } from './game/encounters';
 import {
@@ -90,26 +93,14 @@ let offerPeek = false;
 let cast: CharacterId = 'lead';
 
 const ENEMY_ART: Record<string, string> = {
-  raccoon: raccoonUrl,
-  raccoon2: raccoonUrl,
-  stray: strayUrl,
-  stray2: strayUrl,
-  kit: kitUrl,
-  kit2: kitUrl,
-  goose: gooseUrl,
-  goose2: gooseUrl,
   van: vanUrl,
   van2: vanUrl,
   pound_van: vanUrl,
-  coyote: coyoteUrl,
-  coyote2: coyoteUrl,
-  night: nightUrl,
   warden: wardenUrl,
   officer: officerUrl,
   officer_b: officerUrl,
   rookie: officerUrl,
   captain: captainUrl,
-  fleas: fleasUrl,
   truck: truckUrl,
   pound: poundUrl,
 };
@@ -336,6 +327,7 @@ function renderTitle(): string {
             const hero = CHARACTERS[id];
             const on = cast === id;
             return `<button class="cast-card ${on ? 'is-on' : ''}" type="button" data-act="cast" data-id="${id}" aria-pressed="${on}">
+              <div class="cast-puppet">${critterHtml(critterForHero(id))}</div>
               <strong>${escapeHtml(hero.name)}</strong>
               <span>${hero.maxHp} HP</span>
               <span>${escapeHtml(hero.blurb)}</span>
@@ -676,7 +668,7 @@ function mapNode(s: RunState, node: MapNode, locked = false): string {
 }
 
 function enemyArt(defId: string): string {
-  return ENEMY_ART[defId] ?? raccoonUrl;
+  return ENEMY_ART[defId] ?? vanUrl;
 }
 
 function takeSnap(combat: CombatState): CombatSnap {
@@ -808,8 +800,11 @@ function fighterEnemy(enemy: CombatState['enemies'][number], combat: CombatState
   const intent = alive ? intentView(enemy, combat.player) : null;
   const pct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
   const aiming = alive && (combat.pending?.type === 'target' || combat.pending?.type === 'potion');
-  const shade = enemy.defId.endsWith('2') || enemy.defId === 'pound_van' ? ' is-shade' : '';
-  const face = MIRROR_ENEMY.has(enemy.defId) ? ' face-flip' : '';
+  const shade = enemy.defId.endsWith('2') || enemy.defId === 'pound_van';
+  const spec = critterForEnemy(enemy.defId);
+  const portrait = spec
+    ? critterHtml(spec, { face: true, shade, down: !alive })
+    : `<img class="sprite${shade ? ' is-shade' : ''}${MIRROR_ENEMY.has(enemy.defId) ? ' face-flip' : ''}" src="${enemyArt(enemy.defId)}" alt="" draggable="false" />`;
   return `
     <button class="fighter ${fx} ${alive ? '' : 'is-down'} ${aiming ? 'is-aim' : ''}" type="button" data-act="enemy" data-id="${escapeHtml(enemy.uid)}" ${aiming ? '' : 'disabled'}>
       ${
@@ -817,7 +812,7 @@ function fighterEnemy(enemy: CombatState['enemies'][number], combat: CombatState
           ? `<div class="intent-bubble intent-${intent.tone}" data-intent="${escapeHtml(intent.label)} ${escapeHtml(intent.value)}"><span>${escapeHtml(intent.label)}</span><strong>${escapeHtml(intent.value)}</strong></div>`
           : ''
       }
-      <img class="sprite${shade}${face}" src="${enemyArt(enemy.defId)}" alt="" draggable="false" />
+      ${portrait}
       <div class="plate">
         <div class="plate-name">${escapeHtml(enemy.name)}</div>
         <div class="hpnum">${Math.max(0, enemy.hp)}/${enemy.maxHp}</div>
@@ -847,9 +842,17 @@ function paintEnemy(node: HTMLElement, enemy: CombatState['enemies'][number], co
   if (aiming) node.removeAttribute('disabled');
   else node.setAttribute('disabled', '');
   paintPlate(node, enemy.hp, enemy.maxHp, statusChips(enemy), enemy.name);
+  const puppet = node.querySelector<HTMLElement>('.puppet');
   if (!alive) {
     node.querySelector('.intent-bubble')?.remove();
+    puppet?.classList.add('pose-faint');
+    puppet?.classList.remove('is-stalk', 'is-guard');
     return;
+  }
+  if (puppet) {
+    const upcoming = intentView(enemy, combat.player);
+    puppet.classList.toggle('is-stalk', upcoming.label === 'Attack');
+    puppet.classList.toggle('is-guard', upcoming.label === 'Block');
   }
   const intent = intentView(enemy, combat.player);
   const key = `${intent.label} ${intent.value}`;
@@ -995,8 +998,10 @@ function syncCombat(combat: CombatState): void {
   const cardPlayed = sameTurn && fresh.some((line) => line.text.startsWith('Play '));
   const you = root.querySelector<HTMLElement>('[data-who="you"]');
   if (you) {
+    const kind = critterKindOf(you);
+    you.classList.toggle('is-down', combat.player.hp <= 0);
     if (prev && combat.player.hp < prev.playerHp) {
-      kick(you, 'fx-hurt', cardPlayed);
+      if (!kind) kick(you, 'fx-hurt', cardPlayed);
       floatNum(you, `-${prev.playerHp - combat.player.hp}`, 'hurt', cardPlayed);
       const field = root.querySelector<HTMLElement>('.field');
       if (field) kick(field, 'fx-shake', cardPlayed);
@@ -1005,12 +1010,19 @@ function syncCombat(combat: CombatState): void {
       kick(you, 'fx-block', cardPlayed);
       floatNum(you, `+${combat.player.block - prev.playerBlock}`, 'block', cardPlayed);
     }
-    if (sameTurn && prev && combat.player.energy < prev.energy) kick(you, 'fx-act');
+    if (kind && prev) {
+      const play = sameTurn ? fresh.find((line) => line.text.startsWith('Play ')) : undefined;
+      const pose = play ? poseForPlay(getState().character, play.text) : null;
+      if (combat.player.hp <= 0 && prev.playerHp > 0) playCritterPose(you, 'faint', { kind });
+      else if (pose) playCritterPose(you, pose, { kind, target: struckEnemy(root, combat, fresh) });
+      else if (combat.player.hp < prev.playerHp) playCritterPose(you, 'hurt', { kind, delay: cardPlayed ? 280 : 0 });
+      else if (fresh.some((line) => line.text.includes('Fully blocked.'))) playCritterPose(you, 'brace', { kind });
+    }
     paintPlate(you, combat.player.hp, combat.player.maxHp, statusChips(combat.player), heroName());
   }
   const foes = root.querySelector('.foes');
   if (foes) {
-    for (const enemy of combat.enemies) {
+    combat.enemies.forEach((enemy, index) => {
       let node = foes.querySelector<HTMLElement>(`[data-id="${CSS.escape(enemy.uid)}"]`);
       const born = !node;
       if (!node) {
@@ -1022,22 +1034,32 @@ function syncCombat(combat: CombatState): void {
           clearEntrance();
         }
       }
-      if (!node) continue;
+      if (!node) return;
       const before = prev?.enemies[enemy.uid];
+      const kind = critterKindOf(node);
       if (before && !born) {
+        const action = enemyAction(enemy.name, fresh);
+        const died = enemy.hp <= 0 && before.hp > 0;
+        const windup = (cardPlayed ? 280 : 0) + index * 150;
         if (enemy.hp < before.hp) {
-          kick(node, 'fx-hurt', cardPlayed);
+          if (!kind) kick(node, 'fx-hurt', cardPlayed);
           floatNum(node, `-${before.hp - enemy.hp}`, 'hurt', cardPlayed);
         }
-        if (fresh.some((line) => nameStarts(line.text, [enemy.name], ' hits for'))) kick(node, 'fx-lunge');
+        if (kind && died) playCritterPose(node, 'faint', { kind, delay: windup });
+        else if (kind && action === 'attack') playCritterPose(node, attackPose(kind), { kind, target: you, delay: windup });
+        else if (kind && action === 'howl') playCritterPose(node, 'howl', { kind, delay: windup });
+        else if (kind && enemy.hp < before.hp) playCritterPose(node, 'hurt', { kind, delay: windup });
+        else if (kind && action === 'block') playCritterPose(node, 'brace', { kind, delay: windup });
+        else if (kind && action === 'call') playCritterPose(node, callPose(kind), { kind, delay: windup });
+        else if (!kind && action === 'attack') kick(node, 'fx-lunge');
         if (enemy.block > before.block) {
           kick(node, 'fx-block', cardPlayed);
           floatNum(node, `+${enemy.block - before.block}`, 'block', cardPlayed);
         }
-        if (enemy.hp <= 0 && before.hp > 0) kick(node, 'fx-faint', cardPlayed);
+        if (!kind && died) kick(node, 'fx-faint', cardPlayed);
       }
       paintEnemy(node, enemy, combat);
-    }
+    });
     foes.className = `foes foes-${Math.min(3, Math.max(1, combat.enemies.length))}`;
   }
   syncHand(root, combat, prev, sameTurn, fresh);
@@ -1049,13 +1071,37 @@ function heroName(): string {
   return getCharacter(getState().character).name;
 }
 
-function heroArt(): string {
-  return getState().character === 'cat' ? kitUrl : leadUrl;
+function critterKindOf(node: HTMLElement): CritterKind | null {
+  const kind = node.querySelector<HTMLElement>('.puppet')?.dataset.kind;
+  if (kind === 'dog' || kind === 'cat' || kind === 'raccoon' || kind === 'goose' || kind === 'coyote' || kind === 'bugs') {
+    return kind;
+  }
+  return null;
 }
 
-/** Kit is painted looking left. Barn Cat stands on the left, so the portrait is mirrored toward the foe. */
-function heroFace(): string {
-  return getState().character === 'cat' ? ' face-flip' : '';
+function enemyAction(name: string, lines: { text: string }[]): 'attack' | 'howl' | 'block' | 'call' | null {
+  let action: 'attack' | 'howl' | 'block' | 'call' | null = null;
+  for (const line of lines) {
+    if (nameStarts(line.text, [name], ' hits for')) action = 'attack';
+    else if (line.text.startsWith(`${name} howls`)) action = action === 'attack' ? action : 'howl';
+    else if (line.text.startsWith(`${name} gains `) && line.text.includes('Block')) {
+      if (!action) action = 'block';
+    } else if (
+      line.text.startsWith(`${name} applies `) ||
+      (line.text.startsWith(`${name} gains `) && line.text.includes('Strength'))
+    ) {
+      if (!action) action = 'call';
+    }
+  }
+  return action;
+}
+
+function struckEnemy(root: Element, combat: CombatState, fresh: { text: string }[]): HTMLElement | null {
+  const names = combat.enemies.map((enemy) => enemy.name);
+  const name = fresh.map((line) => nameStarts(line.text, names, ' takes ')).find((hit) => !!hit);
+  const enemy = name ? combat.enemies.find((entry) => entry.name === name) : combat.enemies.find((entry) => entry.hp > 0);
+  if (!enemy) return null;
+  return root.querySelector(`[data-act="enemy"][data-id="${CSS.escape(enemy.uid)}"]`);
 }
 
 function renderCombat(combat: CombatState): string {
@@ -1083,8 +1129,8 @@ function renderCombat(combat: CombatState): string {
     <section class="combat" data-live="1" aria-label="Combat">
       <div class="field" style="background-image:url('${fieldUrl}')">
         <div class="lane">
-          <div class="fighter fighter-you fx-enter" data-who="you">
-            <img class="sprite${heroFace()}" src="${heroArt()}" alt="" draggable="false" />
+          <div class="fighter fighter-you fx-enter ${combat.player.hp <= 0 ? 'is-down' : ''}" data-who="you">
+            ${critterHtml(critterForHero(getState().character), { down: combat.player.hp <= 0 })}
             <div class="plate">
               <div class="plate-name">${escapeHtml(heroName())}</div>
               <div class="hpnum">${combat.player.hp}/${combat.player.maxHp}</div>
