@@ -106,7 +106,73 @@ def union(a: Image.Image, b: Image.Image) -> Image.Image:
     return Image.frombytes('L', SIZE, data)
 
 
+def strip_ground(src: Image.Image) -> Image.Image:
+    """Clear the torn cream paper under the paws without eating the feet."""
+    im = src.copy()
+    w, h = im.size
+    pix = im.load()
+
+    def leg_above(x: int, y: int) -> bool:
+        for yy in range(y - 1, max(280, y - 90), -1):
+            r, g, b, a = pix[x, yy]
+            if a < 40:
+                continue
+            if (r - b) > 28 and (r + g + b) / 3 < 205:
+                return True
+        return False
+
+    def paper(x: int, y: int) -> bool:
+        r, g, b, a = pix[x, y]
+        if a < 15 or y < 402:
+            return False
+        avg = (r + g + b) / 3
+        hi, lo = max(r, g, b), min(r, g, b)
+        if avg < 150 or r < 155 or b < 100:
+            return False
+        if hi - lo > 70:
+            return False
+        if (r - b) > 48 and avg < 195:
+            return False
+        # Only bright white under a leg column is a paw.
+        if avg > 218 and leg_above(x, y):
+            return False
+        return True
+
+    seen = bytearray(w * h)
+    stack: list[tuple[int, int]] = []
+    for x in range(w):
+        for y in range(h - 1, 400, -1):
+            a = pix[x, y][3]
+            if a < 15:
+                continue
+            if paper(x, y):
+                stack.append((x, y))
+            break
+    for y in range(420, h):
+        for x in (0, 1, 2, w - 1, w - 2, w - 3):
+            if paper(x, y):
+                stack.append((x, y))
+    while stack:
+        x, y = stack.pop()
+        i = y * w + x
+        if not (0 <= x < w and 0 <= y < h) or seen[i] or not paper(x, y):
+            continue
+        seen[i] = 1
+        stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+    out = im.copy()
+    op = out.load()
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            if seen[row + x]:
+                r, g, b, _a = op[x, y]
+                op[x, y] = (r, g, b, 0)
+    return out
+
+
 def build(name: str, src: Image.Image) -> dict[str, Image.Image]:
+    if name != 'fleas':
+        src = strip_ground(src)
     spec = ANIMALS[name]
     animal = src.getchannel('A').point(lambda a: 255 if a > 16 else 0)
     owned: dict[str, Image.Image] = {}

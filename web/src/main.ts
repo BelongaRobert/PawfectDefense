@@ -259,6 +259,10 @@ function render(): void {
     lastSnap = takeSnap(s.combat);
     clearEntrance();
   }
+  if (s.phase === 'map' || (s.phase === 'offer' && offerPeek)) {
+    const open = app.querySelector<HTMLElement>('.map-node.is-open');
+    open?.scrollIntoView({ block: 'center', behavior: 'auto' });
+  }
 }
 
 function renderTitle(): string {
@@ -549,13 +553,13 @@ function renderPhase(s: RunState): string {
   return '';
 }
 
-const NODE_FACE: Record<MapNode['kind'], { emoji: string; label: string }> = {
-  combat: { emoji: '🐾', label: 'Fight' },
-  elite: { emoji: '⚠️', label: 'Elite' },
-  rest: { emoji: '🔥', label: 'Rest' },
-  shop: { emoji: '🛒', label: 'Shop' },
-  event: { emoji: '❓', label: '?' },
-  boss: { emoji: '👑', label: 'Boss' },
+const NODE_FACE: Record<MapNode['kind'], { mark: string; label: string }> = {
+  combat: { mark: 'Fight', label: 'Fight' },
+  elite: { mark: 'Elite', label: 'Elite' },
+  rest: { mark: 'Rest', label: 'Rest' },
+  shop: { mark: 'Shop', label: 'Shop' },
+  event: { mark: '?', label: '?' },
+  boss: { mark: 'Boss', label: 'Boss' },
 };
 
 function nodeTitle(node: MapNode): string {
@@ -661,8 +665,7 @@ function mapNode(s: RunState, node: MapNode, locked = false): string {
   const label = node.kind === 'boss' ? nodeTitle(node) : face.label;
   return `
     <button class="${cls}" type="button" data-act="node" data-id="${escapeHtml(node.id)}" ${open ? '' : 'disabled'} title="${escapeHtml(label)}">
-      <span class="map-emoji">${face.emoji}</span>
-      <span class="map-label">${escapeHtml(label)}</span>
+      <span class="map-mark">${escapeHtml(face.mark)}</span>
     </button>
   `;
 }
