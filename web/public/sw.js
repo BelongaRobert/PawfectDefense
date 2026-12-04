@@ -1,5 +1,5 @@
 /* Pawfect Shelter — offline shell for Home Screen / PWA installs */
-const CACHE = 'pawfect-shelter-v11';
+const CACHE = 'pawfect-shelter-v13';
 const ASSETS = [
   './',
   './index.html',

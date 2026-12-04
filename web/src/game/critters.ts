@@ -244,7 +244,29 @@ export function critterHtml(spec: CritterSpec, opts?: { face?: boolean; shade?: 
   // Jaw and beak sit over the mouth. Everything else is already in paint order.
   const under = art.parts.filter((part) => !part.cls.includes('jaw') && !part.cls.includes('beak'));
   const over = art.parts.filter((part) => part.cls.includes('jaw') || part.cls.includes('beak'));
-  return `<div class="${cls}" data-kind="${spec.kind}" data-look="${spec.look}" style="--nose:${art.facesRight ? 1 : -1}">
+  return `<div class="${cls} is-loading" data-kind="${spec.kind}" data-look="${spec.look}" style="--nose:${art.facesRight ? 1 : -1}">
     <div class="stage" style="width:${STAGE}px;height:${STAGE}px"><div class="j-rig">${under.map(pieceHtml).join('')}${mouth}${over.map(pieceHtml).join('')}<span class="muzzle" style="left:${pct(mx)};top:${pct(my)}"></span></div></div>
   </div>`;
+}
+
+export function revealCritters(root: ParentNode = document): void {
+  root.querySelectorAll<HTMLElement>('.cut.is-loading').forEach((el) => {
+    const imgs = [...el.querySelectorAll('img')];
+    if (!imgs.length) {
+      el.classList.remove('is-loading');
+      return;
+    }
+    let left = imgs.length;
+    const done = () => {
+      left -= 1;
+      if (left <= 0) el.classList.remove('is-loading');
+    };
+    for (const img of imgs) {
+      if (img.complete) done();
+      else {
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+      }
+    }
+  });
 }
