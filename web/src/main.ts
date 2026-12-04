@@ -17,7 +17,8 @@ import {
   critterForEnemy,
   critterForHero,
   critterHtml,
-  poseForPlay,
+  playMotion,
+  poseRepeatsPerHit,
   revealCritters,
   type CritterKind,
 } from './game/critters';
@@ -1017,12 +1018,28 @@ function syncCombat(combat: CombatState): void {
       floatNum(you, `+${combat.player.block - prev.playerBlock}`, 'block', cardPlayed);
     }
     if (kind && prev) {
-      const play = sameTurn ? fresh.find((line) => line.text.startsWith('Play ')) : undefined;
-      const pose = play ? poseForPlay(getState().character, play.text) : null;
+      const plays = sameTurn ? fresh.filter((line) => line.text.startsWith('Play ')) : [];
+      const target = struckEnemy(root, combat, fresh);
       if (combat.player.hp <= 0 && prev.playerHp > 0) playCritterPose(you, 'faint', { kind });
-      else if (pose) playCritterPose(you, pose, { kind, target: struckEnemy(root, combat, fresh) });
-      else if (combat.player.hp < prev.playerHp) playCritterPose(you, 'hurt', { kind, delay: cardPlayed ? 280 : 0 });
-      else if (fresh.some((line) => line.text.includes('Fully blocked.'))) playCritterPose(you, 'brace', { kind });
+      else if (plays.length) {
+        let delay = 0;
+        for (const play of plays) {
+          const motion = playMotion(getState().character, play.text);
+          if (!motion) continue;
+          const reps = poseRepeatsPerHit(motion.type) ? Math.max(1, countEnemyTakes(combat, fresh)) : 1;
+          for (let i = 0; i < reps; i += 1) {
+            playCritterPose(you, motion.pose, { kind, target, delay });
+            delay += HIT_POSE_GAP;
+          }
+        }
+      } else if (combat.player.hp < prev.playerHp) {
+        const hits = Math.max(1, countEnemyStrikes(fresh));
+        for (let i = 0; i < hits; i += 1) {
+          playCritterPose(you, 'hurt', { kind, delay: (cardPlayed ? 280 : 0) + i * HIT_POSE_GAP });
+        }
+      } else if (fresh.some((line) => line.text.includes('Fully blocked.'))) {
+        playCritterPose(you, 'brace', { kind });
+      }
     }
     paintPlate(you, combat.player.hp, combat.player.maxHp, statusChips(combat.player), heroName());
   }
@@ -1053,12 +1070,23 @@ function syncCombat(combat: CombatState): void {
           floatNum(node, `-${before.hp - enemy.hp}`, 'hurt', cardPlayed);
         }
         if (kind && died) playCritterPose(node, 'faint', { kind, delay: windup });
-        else if (kind && action === 'attack') playCritterPose(node, attackPose(kind), { kind, target: you, delay: windup });
-        else if (kind && action === 'howl') playCritterPose(node, 'howl', { kind, delay: windup });
+        else if (kind && action === 'attack') {
+          const hits = Math.max(1, countNamedHits(enemy.name, fresh));
+          for (let i = 0; i < hits; i += 1) {
+            playCritterPose(node, attackPose(kind), { kind, target: you, delay: windup + i * HIT_POSE_GAP });
+          }
+        } else if (kind && action === 'howl') playCritterPose(node, 'howl', { kind, delay: windup });
         else if (kind && enemy.hp < before.hp) playCritterPose(node, 'hurt', { kind, delay: windup });
         else if (kind && action === 'block') playCritterPose(node, 'brace', { kind, delay: windup });
         else if (kind && action === 'call') playCritterPose(node, callPose(kind), { kind, delay: windup });
-        else if (!kind && action === 'attack') kick(node, 'fx-lunge');
+        else if (!kind && action === 'attack') {
+          const hits = Math.max(1, countNamedHits(enemy.name, fresh));
+          for (let i = 0; i < hits; i += 1) {
+            const at = windup + i * HIT_POSE_GAP;
+            if (at <= 0) kick(node, 'fx-lunge');
+            else window.setTimeout(() => kick(node, 'fx-lunge'), at);
+          }
+        }
         if (enemy.block > before.block) {
           kick(node, 'fx-block', cardPlayed);
           floatNum(node, `+${enemy.block - before.block}`, 'block', cardPlayed);
@@ -1086,6 +1114,8 @@ function critterKindOf(node: HTMLElement): CritterKind | null {
   return null;
 }
 
+const HIT_POSE_GAP = 300;
+
 function enemyAction(name: string, lines: { text: string }[]): 'attack' | 'howl' | 'block' | 'call' | null {
   let action: 'attack' | 'howl' | 'block' | 'call' | null = null;
   for (const line of lines) {
@@ -1101,6 +1131,31 @@ function enemyAction(name: string, lines: { text: string }[]): 'attack' | 'howl'
     }
   }
   return action;
+}
+
+function countNamedHits(name: string, lines: { text: string }[]): number {
+  let hits = 0;
+  for (const line of lines) {
+    if (nameStarts(line.text, [name], ' hits for')) hits += 1;
+  }
+  return hits;
+}
+
+function countEnemyStrikes(lines: { text: string }[]): number {
+  let hits = 0;
+  for (const line of lines) {
+    if (line.text.includes(' hits for')) hits += 1;
+  }
+  return hits;
+}
+
+function countEnemyTakes(combat: CombatState, lines: { text: string }[]): number {
+  const names = combat.enemies.map((enemy) => enemy.name);
+  let hits = 0;
+  for (const line of lines) {
+    if (nameStarts(line.text, names, ' takes ')) hits += 1;
+  }
+  return hits;
 }
 
 function struckEnemy(root: Element, combat: CombatState, fresh: { text: string }[]): HTMLElement | null {
