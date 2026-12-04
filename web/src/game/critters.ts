@@ -1,7 +1,15 @@
 import type { CritterKind, CritterSpec } from './critter-poses';
 
 export type { CritterKind, CritterSpec } from './critter-poses';
-export { attackPose, callPose, critterForEnemy, critterForHero, poseForPlay } from './critter-poses';
+export {
+  attackPose,
+  callPose,
+  critterForEnemy,
+  critterForHero,
+  playMotion,
+  poseForPlay,
+  poseRepeatsPerHit,
+} from './critter-poses';
 
 import leadBody from '../assets/combat/parts/lead-body.webp';
 import leadTail from '../assets/combat/parts/lead-tail.webp';

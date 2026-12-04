@@ -70,19 +70,37 @@ const CAT_POSE: Record<string, string> = {
   corner: 'scratch',
   plague: 'hairball',
   black_cat: 'hiss',
+  flutter: 'scratch',
+  ferret_bite: 'scratch',
 };
+
+/** Pose + card type for a "Play Bark." / "Play Bark+." log line. */
+export function playMotion(
+  character: CharacterId,
+  text: string,
+): { pose: string; type: 'attack' | 'skill' | 'power' | 'curse' } | null {
+  if (!text.startsWith('Play ')) return null;
+  const raw = text.slice(5).replace(/\.$/, '').replace(/\+$/, '').trim();
+  const def = CARDS.find((card) => card.name === raw || card.id === raw.toLowerCase().replace(/\s+/g, '_'));
+  if (!def) return null;
+  const table = character === 'cat' ? CAT_POSE : DOG_POSE;
+  let pose = table[def.id];
+  if (!pose) {
+    if (def.type === 'attack') pose = character === 'cat' ? 'scratch' : 'bite';
+    else if (def.type === 'power') pose = character === 'cat' ? 'hiss' : 'howl';
+    else pose = 'brace';
+  }
+  return { pose, type: def.type };
+}
 
 /** Pose for a "Play Bark." / "Play Bark+." log line. */
 export function poseForPlay(character: CharacterId, text: string): string | null {
-  if (!text.startsWith('Play ')) return null;
-  const raw = text.slice(5).replace(/\.$/, '').replace(/\+$/, '');
-  const def = CARDS.find((card) => card.name === raw);
-  if (!def) return null;
-  const table = character === 'cat' ? CAT_POSE : DOG_POSE;
-  if (table[def.id]) return table[def.id]!;
-  if (def.type === 'attack') return character === 'cat' ? 'scratch' : 'bite';
-  if (def.type === 'power') return character === 'cat' ? 'hiss' : 'howl';
-  return 'brace';
+  return playMotion(character, text)?.pose ?? null;
+}
+
+/** Attacks replay once per damage hit (Flutter x3, doubled Bark, etc.). */
+export function poseRepeatsPerHit(type: 'attack' | 'skill' | 'power' | 'curse'): boolean {
+  return type === 'attack';
 }
 
 export function attackPose(kind: CritterKind): string {
