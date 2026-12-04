@@ -39,7 +39,15 @@
 }
 
 .fighter:has(.puppet) .intent-bubble {
-  top: 0.05rem;
+  top: -0.55rem;
+}
+
+.cut.is-loading {
+  opacity: 0;
+}
+
+.cut {
+  transition: opacity 0.18s ease;
 }
 
 .fighter .sprite.puppet,
@@ -1168,11 +1176,13 @@
    so a bark still lifts the nose after the portrait is turned around. */
 
 .cut.sprite.puppet {
-  height: calc(100cqw * 520 / 470);
+  height: calc(100cqw * 520 / 400);
 }
 
 .fighter .cut.sprite.puppet {
-  height: calc(100cqw * 520 / 470 + 0.35rem);
+  height: calc(100cqw * 520 / 400 + 0.45rem);
+  -webkit-mask-image: radial-gradient(ellipse 78% 86% at 50% 40%, #000 68%, rgba(0, 0, 0, 0.88) 78%, transparent 94%);
+  mask-image: radial-gradient(ellipse 78% 86% at 50% 40%, #000 68%, rgba(0, 0, 0, 0.88) 78%, transparent 94%);
 }
 
 .cast-puppet .cut.puppet {
@@ -1182,7 +1192,7 @@
 
 .cast-puppet .cut .stage {
   bottom: 0.2rem;
-  transform: scale(calc(100cqw / 580px));
+  transform: scale(calc(100cqw / 560px));
 }
 
 .cut .stage {
@@ -1190,33 +1200,33 @@
   height: 520px;
   margin-left: -260px;
   bottom: 0.15rem;
-  transform: scale(calc(100cqw / 470px));
+  transform: scale(calc(100cqw / 400px));
   transform-origin: bottom center;
 }
 
 .fighter .cut .stage {
-  bottom: 0.35rem;
-  transform: scale(calc(100cqw / 470px));
+  bottom: 0.4rem;
+  transform: scale(calc(100cqw / 400px));
 }
 
 .cut.is-young .stage,
 .fighter .cut.is-young .stage {
-  transform: scale(calc(100cqw / 540px));
+  transform: scale(calc(100cqw / 460px));
 }
 
 .fighter .cut.is-young.sprite.puppet,
 .cut.is-young.sprite.puppet {
-  height: calc(100cqw * 520 / 540);
+  height: calc(100cqw * 520 / 460);
 }
 
 .cut.is-alpha .stage,
 .fighter .cut.is-alpha .stage {
-  transform: scale(calc(100cqw / 420px));
+  transform: scale(calc(100cqw / 360px));
 }
 
 .fighter .cut.is-alpha.sprite.puppet,
 .cut.is-alpha.sprite.puppet {
-  height: calc(100cqw * 520 / 420);
+  height: calc(100cqw * 520 / 360);
 }
 
 .cut .j-rig {

@@ -18,6 +18,7 @@ import {
   critterForHero,
   critterHtml,
   poseForPlay,
+  revealCritters,
   type CritterKind,
 } from './game/critters';
 import { intentView } from './game/combat';
@@ -225,6 +226,7 @@ function render(): void {
 
   if (s.phase === 'title') {
     app.innerHTML = renderTitle();
+    revealCritters(app);
     bindTitle();
     return;
   }
@@ -259,6 +261,7 @@ function render(): void {
     lastSnap = takeSnap(s.combat);
     clearEntrance();
   }
+  revealCritters(app);
   if (s.phase === 'map' || (s.phase === 'offer' && offerPeek)) {
     const open = app.querySelector<HTMLElement>('.map-node.is-open');
     open?.scrollIntoView({ block: 'center', behavior: 'auto' });
@@ -344,7 +347,7 @@ function renderTitle(): string {
         <button class="btn play-btn" id="start">${cont ? 'New run' : 'Play'}</button>
       </div>
 
-      <details class="account-drawer" ${!signedIn || notice ? 'open' : ''}>
+      <details class="account-drawer" ${notice ? 'open' : ''}>
         <summary>${signedIn ? `Account · @${escapeHtml(user || '')}` : 'Log in to save'}</summary>
         ${notice ? `<div class="account-notice">${escapeHtml(notice)}</div>` : ''}
         ${
@@ -601,14 +604,14 @@ function renderOffer(s: RunState): string {
       <div class="row-actions"><button class="btn secondary" type="button" data-act="peek-map">Look at the map</button></div>`;
   }
   return `
-    <section class="panel">
+    <section class="panel offer-panel">
       <header>
         <div>
           <h2>The Offer</h2>
           <p>Act ${s.act} starts here. Take one deal, then pick a path.</p>
         </div>
       </header>
-      <p class="card-note">Every act begins at ${floor}/${s.maxHp} HP or higher. You are at ${s.hp}/${s.maxHp}.</p>
+      <p class="offer-heal">Healed to at least ${floor}/${s.maxHp}. You are at <strong>${s.hp}/${s.maxHp}</strong>.</p>
       ${picked ? `<p class="card-note">${escapeHtml(picked.detail)}</p>` : ''}
       ${body}
       ${renderLog(s.log)}
@@ -1034,6 +1037,7 @@ function syncCombat(combat: CombatState): void {
         node = wrap.firstElementChild as HTMLElement | null;
         if (node) {
           foes.appendChild(node);
+          revealCritters(node);
           clearEntrance();
         }
       }

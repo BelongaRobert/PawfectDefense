@@ -106,59 +106,112 @@ def union(a: Image.Image, b: Image.Image) -> Image.Image:
     return Image.frombytes('L', SIZE, data)
 
 
-def strip_ground(src: Image.Image) -> Image.Image:
-    """Clear the torn cream paper under the paws without eating the feet."""
+# Seed points between the legs where the painted cream paper still shows.
+GAP_SEEDS: dict[str, list[tuple[int, int]]] = {
+    'lead': [(248, 448), (210, 458), (290, 458), (160, 465), (340, 460)],
+    'kit': [(250, 430), (200, 440), (300, 438)],
+    'stray': [(250, 450), (200, 460), (300, 458), (170, 468), (330, 465)],
+    'coyote': [(250, 452), (200, 462), (300, 460), (170, 470), (330, 468)],
+    'night': [(250, 452), (200, 462), (300, 460), (170, 470), (330, 468)],
+    'raccoon': [(240, 430), (200, 440), (280, 438)],
+    'goose': [(300, 450), (260, 458), (340, 455)],
+}
+
+
+def strip_ground(src: Image.Image, name: str) -> Image.Image:
+    """Clear cream paper under and between the paws without eating the feet."""
     im = src.copy()
     w, h = im.size
     pix = im.load()
+    protect = Image.new('L', (w, h), 0)
+    pp = protect.load()
 
-    def leg_above(x: int, y: int) -> bool:
-        for yy in range(y - 1, max(280, y - 90), -1):
-            r, g, b, a = pix[x, yy]
-            if a < 40:
-                continue
-            if (r - b) > 28 and (r + g + b) / 3 < 205:
-                return True
-        return False
-
-    def paper(x: int, y: int) -> bool:
-        r, g, b, a = pix[x, y]
-        if a < 15 or y < 402:
+    def looks_like_paper(r: int, g: int, b: int, a: int, soft: bool = False) -> bool:
+        if a < 12:
             return False
         avg = (r + g + b) / 3
         hi, lo = max(r, g, b), min(r, g, b)
-        if avg < 150 or r < 155 or b < 100:
+        if soft:
+            # Between-leg wash includes darker beige ground shadow.
+            if avg < 105 or r < 100:
+                return False
+            if hi - lo > 78:
+                return False
+            if (r - b) > 58 and avg < 180:
+                return False
+            if avg > 222:
+                return False
+            return True
+        if avg < 148 or r < 148 or b < 98:
             return False
-        if hi - lo > 70:
+        if hi - lo > 74:
             return False
-        if (r - b) > 48 and avg < 195:
-            return False
-        # Only bright white under a leg column is a paw.
-        if avg > 218 and leg_above(x, y):
+        if (r - b) > 54 and avg < 186:
             return False
         return True
 
-    seen = bytearray(w * h)
-    stack: list[tuple[int, int]] = []
-    for x in range(w):
-        for y in range(h - 1, 400, -1):
-            a = pix[x, y][3]
-            if a < 15:
+    for y in range(340, h):
+        for x in range(w):
+            r, g, b, a = pix[x, y]
+            if a < 40:
                 continue
-            if paper(x, y):
-                stack.append((x, y))
-            break
-    for y in range(420, h):
-        for x in (0, 1, 2, w - 1, w - 2, w - 3):
-            if paper(x, y):
-                stack.append((x, y))
+            avg = (r + g + b) / 3
+            if avg > 222 and y > 405:
+                pp[x, y] = 255
+            elif (r - b) > 30 and avg < 208:
+                pp[x, y] = 255
+            elif avg < 155:
+                pp[x, y] = 255
+
+    stack: list[tuple[int, int]] = [(x, y) for y in range(340, h) for x in range(w) if pp[x, y]]
     while stack:
         x, y = stack.pop()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y - 1), (x + 1, y - 1), (x - 1, y - 1)):
+            if not (0 <= nx < w and 340 <= ny < h) or pp[nx, ny]:
+                continue
+            r, g, b, a = pix[nx, ny]
+            if a < 30 or looks_like_paper(r, g, b, a):
+                continue
+            pp[nx, ny] = 255
+            stack.append((nx, ny))
+    # Keep protect tight on fur/paws so gap seeds can still punch cream.
+    pp = protect.load()
+    for seed in GAP_SEEDS.get(name, []):
+        sx, sy = seed
+        for dy in range(-10, 11):
+            for dx in range(-10, 11):
+                x, y = sx + dx, sy + dy
+                if not (0 <= x < w and 375 <= y < h):
+                    continue
+                r, g, b, a = pix[x, y]
+                if looks_like_paper(r, g, b, a, soft=True):
+                    pp[x, y] = 0
+
+    seen = bytearray(w * h)
+    flood: list[tuple[int, int, bool]] = []
+    for x in range(w):
+        for y in range(h - 1, 380, -1):
+            r, g, b, a = pix[x, y]
+            if a < 12:
+                continue
+            if looks_like_paper(r, g, b, a) and not pp[x, y]:
+                flood.append((x, y, False))
+            break
+    for seed in GAP_SEEDS.get(name, []):
+        sx, sy = seed
+        if 0 <= sx < w and 0 <= sy < h and not pp[sx, sy]:
+            flood.append((sx, sy, True))
+    while flood:
+        x, y, soft = flood.pop()
         i = y * w + x
-        if not (0 <= x < w and 0 <= y < h) or seen[i] or not paper(x, y):
+        if not (0 <= x < w and 375 <= y < h) or seen[i] or pp[x, y]:
+            continue
+        r, g, b, a = pix[x, y]
+        if not looks_like_paper(r, g, b, a, soft=soft):
             continue
         seen[i] = 1
-        stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+        flood.extend(((x + 1, y, soft), (x - 1, y, soft), (x, y + 1, soft), (x, y - 1, soft)))
+
     out = im.copy()
     op = out.load()
     for y in range(h):
@@ -172,7 +225,7 @@ def strip_ground(src: Image.Image) -> Image.Image:
 
 def build(name: str, src: Image.Image) -> dict[str, Image.Image]:
     if name != 'fleas':
-        src = strip_ground(src)
+        src = strip_ground(src, name)
     spec = ANIMALS[name]
     animal = src.getchannel('A').point(lambda a: 255 if a > 16 else 0)
     owned: dict[str, Image.Image] = {}

@@ -251,13 +251,23 @@ h3 {
 }
 
 .account-drawer {
-  margin-top: 0.85rem;
-  padding: 0.55rem 0.75rem 0.75rem;
+  margin-top: 1rem;
+  padding: 0.45rem 0.7rem 0.65rem;
   border-radius: 1rem;
-  background: rgba(247, 252, 249, 0.92);
-  border: 1px solid rgba(231, 244, 238, 0.55);
+  background: rgba(247, 252, 249, 0.82);
+  border: 1px solid rgba(231, 244, 238, 0.4);
   color: var(--ink);
-  box-shadow: 0 10px 28px rgba(10, 30, 24, 0.16);
+  box-shadow: none;
+}
+
+.account-drawer:not([open]) {
+  background: rgba(247, 252, 249, 0.14);
+  border-color: rgba(231, 244, 238, 0.28);
+  color: var(--foam);
+}
+
+.account-drawer:not([open]) summary {
+  color: rgba(231, 244, 238, 0.86);
 }
 
 .account-drawer summary {
@@ -957,7 +967,7 @@ h3 {
 
 .field {
   position: relative;
-  min-height: 20rem;
+  min-height: 22rem;
   border-radius: 1.15rem;
   overflow: hidden;
   background: #d7e2b8 center/cover no-repeat;
@@ -975,8 +985,8 @@ h3 {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0.55rem;
-  padding: 3.1rem 0.7rem 0.55rem;
+  gap: 0.75rem;
+  padding: 3.6rem 0.85rem 0.55rem;
   background: linear-gradient(to top, rgba(48, 36, 16, 0.42), transparent 72%);
 }
 
@@ -990,7 +1000,7 @@ h3 {
 
 .fighter {
   position: relative;
-  width: 7.4rem;
+  width: 9.2rem;
   border: 0;
   padding: 0;
   background: transparent;
@@ -1003,12 +1013,12 @@ h3 {
 .fighter::after {
   content: '';
   position: absolute;
-  left: 12%;
-  right: 12%;
-  bottom: 3.55rem;
-  height: 1.1rem;
+  left: 14%;
+  right: 14%;
+  bottom: 3.9rem;
+  height: 1.2rem;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(28, 22, 10, 0.34), transparent 72%);
+  background: radial-gradient(ellipse, rgba(28, 22, 10, 0.4), transparent 72%);
   pointer-events: none;
   z-index: 0;
 }
@@ -1020,11 +1030,11 @@ h3 {
 }
 
 .foes-2 .fighter {
-  width: 6.3rem;
+  width: 7.8rem;
 }
 
 .foes-3 .fighter {
-  width: 5.1rem;
+  width: 6.2rem;
 }
 
 .fighter .sprite {
@@ -1081,7 +1091,7 @@ h3 {
 
 .intent-bubble {
   position: absolute;
-  top: 0.15rem;
+  top: -0.15rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
@@ -1090,8 +1100,8 @@ h3 {
   gap: 0.25rem;
   background: #fff;
   border-radius: 999px;
-  padding: 0.18rem 0.55rem;
-  font-size: 0.7rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.74rem;
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 0 8px 18px rgba(20, 24, 16, 0.22);
@@ -1556,10 +1566,20 @@ h3 {
   display: flex;
   gap: 0.55rem;
   overflow-x: auto;
-  padding: 0.85rem 0.2rem 0.85rem;
-  margin-top: auto;
+  padding: 0.55rem 0.2rem 0.35rem;
+  margin-top: 0;
+  min-height: 12.2rem;
+  align-items: flex-end;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
+}
+
+.combat > .combat-hand {
+  flex: 0 0 auto;
+}
+
+.combat > .log-panel {
+  margin-top: 0.35rem;
 }
 
 .empty-hand {
@@ -1583,10 +1603,20 @@ h3 {
   font: inherit;
 }
 
+.offer-panel .offer-heal {
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.85rem;
+  background: rgba(47, 158, 107, 0.12);
+  border: 1px solid rgba(47, 158, 107, 0.22);
+  color: var(--ink);
+  font-weight: 700;
+}
+
 .offer-list {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.75rem;
 }
 
 .offer-card {
@@ -1616,10 +1646,16 @@ h3 {
 }
 
 .offer-tier {
-  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 800;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(20, 48, 41, 0.08);
+  margin-bottom: 0.15rem;
 }
 
 .offer-card.tier-good {
@@ -1788,11 +1824,12 @@ h3 {
   width: 100%;
   height: 100%;
   z-index: 0;
+  pointer-events: none;
 }
 
 .map-lines line {
-  stroke: rgba(20, 48, 41, 0.22);
-  stroke-width: 5;
+  stroke: rgba(20, 48, 41, 0.18);
+  stroke-width: 4;
   stroke-linecap: round;
 }
 
