@@ -746,20 +746,24 @@ function flightDestination(
   const struck = fresh
     .map((line) => nameStarts(line.text, names, ' takes '))
     .filter((name): name is string => !!name);
+  const aim = (fighter: HTMLElement | null): HTMLElement | null =>
+    fighter?.querySelector<HTMLElement>('.sprite') ?? fighter;
   const byName = (name: string): HTMLElement | null => {
     const enemy = combat.enemies.find((entry) => entry.name === name);
     if (!enemy) return null;
-    return root.querySelector<HTMLElement>(`[data-act="enemy"][data-id="${CSS.escape(enemy.uid)}"]`);
+    return aim(root.querySelector<HTMLElement>(`[data-act="enemy"][data-id="${CSS.escape(enemy.uid)}"]`));
   };
   if (kind === 'power') return root.querySelector('.field');
   if (kind === 'attack' || struck.length > 0) {
     if (struck.length === 1) return byName(struck[0]!) ?? root.querySelector('.foes');
     if (struck.length > 1) return root.querySelector('.foes');
     const living = combat.enemies.find((enemy) => enemy.hp > 0);
-    if (living) return root.querySelector(`[data-id="${CSS.escape(living.uid)}"]`);
+    if (living) {
+      return aim(root.querySelector<HTMLElement>(`[data-id="${CSS.escape(living.uid)}"]`));
+    }
     return root.querySelector('.foes');
   }
-  return root.querySelector('[data-who="you"]');
+  return aim(root.querySelector<HTMLElement>('[data-who="you"]'));
 }
 
 /** A copy of the card travels to its target. The hand copy fades in place. */
@@ -777,7 +781,7 @@ function launchCard(source: HTMLElement, dest: HTMLElement | null, kind: 'attack
   ghost.style.top = `${from.top}px`;
   ghost.style.width = `${from.width}px`;
   ghost.style.height = `${from.height}px`;
-  const yBias = kind === 'power' ? 0.28 : 0.42;
+  const yBias = kind === 'power' ? 0.28 : kind === 'attack' ? 0.36 : 0.4;
   const dx = to.left + to.width / 2 - (from.left + from.width / 2);
   const dy = to.top + to.height * yBias - (from.top + from.height / 2);
   ghost.style.setProperty('--dx', `${Math.round(dx)}px`);

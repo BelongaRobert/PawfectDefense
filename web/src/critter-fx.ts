@@ -139,8 +139,9 @@ function effects(puppet: HTMLElement, pose: string, target: HTMLElement | null):
     return;
   }
   if (pose === 'bark') {
-    rings(from.x, from.y, dir * 36, -6, 'bark');
-    window.setTimeout(() => rings(from.x, from.y, dir * 42, -4, 'bark'), 180);
+    rings(from.x, from.y, dir * 48, -10, 'bark');
+    window.setTimeout(() => rings(from.x, from.y, dir * 58, -6, 'bark'), 160);
+    window.setTimeout(() => rings(from.x, from.y, dir * 40, -14, 'bark'), 320);
     return;
   }
   if (pose === 'howl') {
