@@ -80,15 +80,15 @@ function spawn(el: HTMLElement, life: number): void {
 }
 
 function rings(x: number, y: number, dx: number, dy: number, kind: string): void {
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     const ring = document.createElement('div');
     ring.className = `vox vox-${kind}`;
     ring.style.left = `${x}px`;
     ring.style.top = `${y}px`;
-    ring.style.setProperty('--dx', `${dx * (0.55 + i * 0.4)}px`);
-    ring.style.setProperty('--dy', `${dy * (0.55 + i * 0.35)}px`);
-    ring.style.animationDelay = `${i * 0.05}s`;
-    spawn(ring, 700);
+    ring.style.setProperty('--dx', `${dx * (0.7 + i * 0.45)}px`);
+    ring.style.setProperty('--dy', `${dy * (0.65 + i * 0.4)}px`);
+    ring.style.animationDelay = `${i * 0.04}s`;
+    spawn(ring, 760);
   }
 }
 
@@ -114,13 +114,18 @@ function slash(at: { x: number; y: number }): void {
   cut.className = 'claw-flash';
   cut.style.left = `${at.x}px`;
   cut.style.top = `${at.y}px`;
-  cut.style.transform = `rotate(${Math.round(Math.random() * 30 - 10)}deg)`;
-  cut.innerHTML = `<svg viewBox="0 0 44 36" width="44" height="36" aria-hidden="true">
-    <path d="M6 4 L20 32" />
-    <path d="M18 2 L28 32" />
-    <path d="M30 6 L36 30" />
+  cut.style.transform = `rotate(${Math.round(Math.random() * 34 - 12)}deg)`;
+  cut.innerHTML = `<svg viewBox="0 0 64 52" width="64" height="52" aria-hidden="true">
+    <path d="M8 6 L28 46" />
+    <path d="M24 4 L40 46" />
+    <path d="M42 8 L52 44" />
   </svg>`;
-  spawn(cut, 420);
+  spawn(cut, 480);
+  const spark = document.createElement('div');
+  spark.className = 'hit-spark';
+  spark.style.left = `${at.x}px`;
+  spark.style.top = `${at.y}px`;
+  spawn(spark, 360);
 }
 
 function effects(puppet: HTMLElement, pose: string, target: HTMLElement | null): void {

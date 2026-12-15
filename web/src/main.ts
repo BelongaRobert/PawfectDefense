@@ -980,7 +980,7 @@ function syncChrome(root: Element, combat: CombatState): void {
   const log = root.querySelector('.log');
   if (log) {
     log.innerHTML = combat.log
-      .slice(0, 6)
+      .slice(0, 3)
       .map((line) => `<li class="${line.tone ?? 'neutral'}">${escapeHtml(line.text)}</li>`)
       .join('');
   }
@@ -1204,13 +1204,11 @@ function renderCombat(combat: CombatState): string {
         </div>
       </div>
       <p class="combat-prompt" ${prompt ? '' : 'hidden'}>${escapeHtml(prompt)}</p>
-      <div class="you-bar">
+      <div class="combat-dock">
         <div class="energy" aria-label="Energy">${combat.player.energy}<span>/${combat.player.maxEnergy}</span></div>
         <button class="btn small ${potionMeta ? '' : 'secondary'}" type="button" data-act="potion" ${potionMeta && !pending ? '' : 'disabled'} title="${potionMeta ? escapeHtml(potionMeta.text) : 'No potion'}">
           ${potionMeta ? `${potionMeta.emoji} ${escapeHtml(potionMeta.name)}` : 'No potion'}
         </button>
-      </div>
-      <div class="pile-row">
         <button class="pile" type="button" data-act="show-pile" data-pile="draw">Draw ${combat.draw.length}</button>
         <button class="pile" type="button" data-act="show-pile" data-pile="discard">Discard ${combat.discard.length}</button>
         <button class="pile" type="button" data-act="show-pile" data-pile="exhaust">Exhaust ${combat.exhaustPile.length}</button>
@@ -1261,7 +1259,7 @@ function cardFace(
   return `
     <${tag} class="${cls}" ${attrs}>
       <span class="pcard-cost">${cost}</span>
-      <span class="pcard-emoji">${def.emoji}</span>
+      <span class="pcard-art" aria-hidden="true"><span class="pcard-emoji">${def.emoji}</span></span>
       <span class="pcard-name">${escapeHtml(cardName(card))}</span>
       <span class="pcard-type">${typeLabel(def.type)}</span>
       <span class="pcard-text">${escapeHtml(cardText(card))}</span>

@@ -253,7 +253,7 @@ export function critterHtml(spec: CritterSpec, opts?: { face?: boolean; shade?: 
   const under = art.parts.filter((part) => !part.cls.includes('jaw') && !part.cls.includes('beak'));
   const over = art.parts.filter((part) => part.cls.includes('jaw') || part.cls.includes('beak'));
   return `<div class="${cls} is-loading" data-kind="${spec.kind}" data-look="${spec.look}" style="--nose:${art.facesRight ? 1 : -1}">
-    <div class="stage" style="width:${STAGE}px;height:${STAGE}px"><div class="j-rig">${under.map(pieceHtml).join('')}${mouth}${over.map(pieceHtml).join('')}<span class="muzzle" style="left:${pct(mx)};top:${pct(my)}"></span></div></div>
+    <div class="stage" style="width:${STAGE}px;height:${STAGE}px"><div class="j-rig">${under.map(pieceHtml).join('')}${mouth}${over.map(pieceHtml).join('')}<span class="muzzle" style="left:${pct(mx)};top:${pct(my)}"></span><span class="dust" style="left:${pct(mx)};top:86%"></span><span class="claws" aria-hidden="true"></span></div></div>
   </div>`;
 }
 

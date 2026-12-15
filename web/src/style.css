@@ -111,13 +111,13 @@ h3 {
 .title-screen {
   min-height: calc(100vh - 3rem);
   min-height: calc(100dvh - 3rem);
-  width: min(26rem, 100%);
-  max-width: 26rem;
+  width: min(28rem, 100%);
+  max-width: 28rem;
   margin-inline: auto;
   display: grid;
   align-content: center;
   justify-items: stretch;
-  gap: 0.9rem;
+  gap: 0.85rem;
   color: var(--foam);
   text-align: left;
 }
@@ -967,12 +967,23 @@ h3 {
 
 .field {
   position: relative;
-  min-height: 22rem;
+  min-height: 21rem;
   border-radius: 1.15rem;
   overflow: hidden;
   background: #d7e2b8 center/cover no-repeat;
   box-shadow: var(--shadow);
   isolation: isolate;
+}
+
+.field::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 48% at 50% 78%, rgba(42, 28, 12, 0.22), transparent 70%),
+    linear-gradient(to top, rgba(36, 24, 10, 0.28), transparent 38%);
+  z-index: 0;
 }
 
 .field.fx-shake {
@@ -982,25 +993,26 @@ h3 {
 .lane {
   position: absolute;
   inset: auto 0 0;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 3.6rem 0.85rem 0.55rem;
-  background: linear-gradient(to top, rgba(48, 36, 16, 0.42), transparent 72%);
+  justify-content: center;
+  gap: 1.6rem;
+  padding: 3.4rem 1.1rem 0.45rem;
+  background: linear-gradient(to top, rgba(48, 36, 16, 0.28), transparent 68%);
 }
 
 .foes {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  gap: 0.15rem;
-  flex: 1;
+  gap: 0.35rem;
+  flex: 0 1 auto;
 }
 
 .fighter {
   position: relative;
-  width: 9.2rem;
+  width: 9.8rem;
   border: 0;
   padding: 0;
   background: transparent;
@@ -1013,12 +1025,13 @@ h3 {
 .fighter::after {
   content: '';
   position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: 3.9rem;
-  height: 1.2rem;
+  left: 18%;
+  right: 18%;
+  bottom: 3.35rem;
+  height: 0.85rem;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(28, 22, 10, 0.4), transparent 72%);
+  background: radial-gradient(ellipse, rgba(28, 18, 8, 0.48), rgba(28, 18, 8, 0.12) 55%, transparent 78%);
+  filter: blur(1.5px);
   pointer-events: none;
   z-index: 0;
 }
@@ -1029,21 +1042,13 @@ h3 {
   z-index: 1;
 }
 
-.foes-2 .fighter {
-  width: 7.8rem;
-}
-
-.foes-3 .fighter {
-  width: 6.2rem;
-}
-
 .fighter .sprite {
   --face: 1;
   width: 100%;
   height: 8.4rem;
   object-fit: contain;
   object-position: center bottom;
-  filter: drop-shadow(0 10px 6px rgba(40, 28, 10, 0.38));
+  filter: drop-shadow(0 4px 3px rgba(40, 28, 10, 0.22));
   transform-origin: 50% 100%;
   transform: scaleX(var(--face));
   animation: kneel 1.15s ease-in-out infinite;
@@ -1059,27 +1064,36 @@ h3 {
 }
 
 .sprite.is-shade {
-  filter: saturate(0.82) brightness(0.9) drop-shadow(0 10px 6px rgba(40, 28, 10, 0.38));
+  filter: saturate(0.82) brightness(0.9) drop-shadow(0 4px 3px rgba(40, 28, 10, 0.22));
+}
+
+.foes-2 .fighter {
+  width: 8.2rem;
+}
+
+.foes-3 .fighter {
+  width: 6.6rem;
 }
 
 .foes-2 .sprite,
 .foes-3 .sprite {
-  height: 7.2rem;
+  height: 7.4rem;
 }
 
 .fighter:has(.puppet) .plate {
-  margin-top: 0.35rem;
+  margin-top: 0.2rem;
 }
 
 .plate {
   width: 100%;
   margin-top: -0.45rem;
-  background: rgba(247, 252, 249, 0.96);
+  background: rgba(247, 252, 249, 0.94);
   border-radius: 0.85rem;
   padding: 0.28rem 0.4rem 0.34rem;
   text-align: center;
   box-shadow: 0 8px 18px rgba(20, 30, 16, 0.2);
   backdrop-filter: blur(4px);
+  border: 1px solid rgba(20, 48, 41, 0.06);
 }
 
 .plate-name {
@@ -1161,16 +1175,16 @@ h3 {
 
 .dmg-float {
   position: absolute;
-  top: 22%;
+  top: 18%;
   left: 50%;
   z-index: 4;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.45rem;
+  font-size: 1.7rem;
   color: #fff8f4;
-  text-shadow: 0 2px 0 #8a3328;
+  text-shadow: 0 2px 0 #8a3328, 0 8px 18px rgba(80, 30, 16, 0.35);
   pointer-events: none;
-  animation: float-up 0.8s ease forwards;
+  animation: float-up 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .dmg-float.block {
@@ -1333,19 +1347,30 @@ h3 {
 @keyframes field-shake {
   0%,
   100% {
-    transform: translateX(0);
+    transform: translate(0, 0);
   }
-  25% {
-    transform: translateX(-4px);
+  20% {
+    transform: translate(-7px, 2px);
   }
-  60% {
-    transform: translateX(4px);
+  45% {
+    transform: translate(7px, -2px);
+  }
+  70% {
+    transform: translate(-4px, 1px);
   }
 }
 
 @keyframes float-up {
+  0% {
+    transform: translate(-50%, 8px) scale(0.86);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.08);
+  }
   to {
-    transform: translate(-50%, -42px);
+    transform: translate(-50%, -52px) scale(1);
     opacity: 0;
   }
 }
@@ -1496,8 +1521,20 @@ h3 {
 .pile-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
+}
+
+.combat-dock {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  background: rgba(243, 251, 246, 0.14);
+  border: 1px solid rgba(231, 244, 238, 0.16);
+  border-radius: 1.1rem;
+  padding: 0.55rem 0.7rem;
+  backdrop-filter: blur(6px);
 }
 
 .you-bar {
@@ -1515,9 +1552,10 @@ h3 {
 
 .energy {
   font-family: var(--font-display);
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   font-weight: 700;
   margin-left: 0;
+  line-height: 1;
 }
 
 .combat .you-bar {
@@ -1534,7 +1572,7 @@ h3 {
   background: rgba(243, 251, 246, 0.16);
   color: var(--foam);
   border-radius: 999px;
-  padding: 0.4rem 0.75rem;
+  padding: 0.35rem 0.65rem;
   font-weight: 800;
   transition: background 0.15s ease, transform 0.15s ease;
 }
@@ -1546,8 +1584,12 @@ h3 {
 
 .end-turn {
   margin-left: auto;
-  min-width: 7.5rem;
+  min-width: 7.2rem;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+.combat-dock .end-turn {
+  margin-left: auto;
 }
 
 .combat-prompt {
@@ -1568,10 +1610,40 @@ h3 {
   overflow-x: auto;
   padding: 0.55rem 0.2rem 0.35rem;
   margin-top: 0;
-  min-height: 12.2rem;
+  min-height: 11.4rem;
   align-items: flex-end;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
+}
+
+.combat-hand {
+  justify-content: center;
+  gap: 0;
+  padding: 1.1rem 0.8rem 0.35rem;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+.combat-hand .pcard {
+  margin-left: -0.85rem;
+  transform-origin: 50% 110%;
+}
+
+.combat-hand .pcard:first-child {
+  margin-left: 0;
+}
+
+.combat-hand .pcard:nth-child(1):nth-last-child(n + 3) { transform: rotate(-8deg) translateY(10px); }
+.combat-hand .pcard:nth-child(2):nth-last-child(n + 3) { transform: rotate(-3deg) translateY(3px); }
+.combat-hand .pcard:nth-child(3):nth-last-child(n + 3) { transform: rotate(0deg); }
+.combat-hand .pcard:nth-child(4):nth-last-child(n + 2) { transform: rotate(3deg) translateY(3px); }
+.combat-hand .pcard:nth-child(5) { transform: rotate(8deg) translateY(10px); }
+.combat-hand .pcard:nth-child(6) { transform: rotate(11deg) translateY(14px); }
+
+.combat-hand .pcard:not(:disabled):hover,
+.combat-hand .pcard.is-selected {
+  transform: translateY(-14px) scale(1.05) rotate(0deg);
+  z-index: 5;
 }
 
 .combat > .combat-hand {
@@ -1579,7 +1651,11 @@ h3 {
 }
 
 .combat > .log-panel {
-  margin-top: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.combat > .log-panel .log li:nth-child(n + 4) {
+  display: none;
 }
 
 .empty-hand {
@@ -1621,16 +1697,16 @@ h3 {
 
 .offer-card {
   text-align: left;
-  border-radius: 1rem;
-  padding: 0.85rem 0.95rem;
+  border-radius: 1.05rem;
+  padding: 0.95rem 1rem;
   border: 3px solid var(--line);
-  background: #fff;
+  background: linear-gradient(180deg, #ffffff, #f7fbf9);
   color: var(--ink);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.2rem;
+  gap: 0.22rem;
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
@@ -1697,12 +1773,12 @@ h3 {
   border: 3px solid #d1d5db;
   background: #fff;
   color: var(--ink);
-  padding: 1.55rem 0.45rem 0.5rem;
+  padding: 1.45rem 0.45rem 0.5rem;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.12rem;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.16);
   scroll-snap-align: center;
   cursor: pointer;
@@ -1710,7 +1786,6 @@ h3 {
 }
 
 .pcard:not(:disabled):hover {
-  transform: translateY(-6px);
   box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
 }
 
@@ -1747,10 +1822,9 @@ h3 {
 }
 
 .pcard.is-selected {
-  transform: translateY(-12px) scale(1.03);
   outline: 3px solid var(--accent);
   box-shadow: 0 18px 32px rgba(0, 0, 0, 0.24);
-  z-index: 2;
+  z-index: 5;
 }
 
 .pcard.is-disabled,
@@ -1773,8 +1847,36 @@ h3 {
   place-items: center;
 }
 
+.pcard-art {
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 0.85rem;
+  display: grid;
+  place-items: center;
+  margin: 0.15rem 0 0.1rem;
+  font-size: 1.45rem;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(20, 48, 41, 0.08);
+}
+
+.pcard.t-attack .pcard-art {
+  background: linear-gradient(160deg, #ffe8dc, #ffd0bc);
+}
+
+.pcard.t-skill .pcard-art {
+  background: linear-gradient(160deg, #e5f7ec, #cfeedd);
+}
+
+.pcard.t-power .pcard-art {
+  background: linear-gradient(160deg, #f3e9ff, #e4d4ff);
+}
+
+.pcard.t-curse .pcard-art {
+  background: linear-gradient(160deg, #ffe4df, #ffd0c8);
+}
+
 .pcard-emoji {
-  font-size: 1.7rem;
+  font-size: 1.45rem;
   line-height: 1;
 }
 
@@ -1828,9 +1930,10 @@ h3 {
 }
 
 .map-lines line {
-  stroke: rgba(20, 48, 41, 0.18);
-  stroke-width: 4;
+  stroke: rgba(20, 48, 41, 0.2);
+  stroke-width: 5;
   stroke-linecap: round;
+  stroke-dasharray: 1 0;
 }
 
 .map-rows {
