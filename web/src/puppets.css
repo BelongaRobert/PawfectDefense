@@ -61,6 +61,10 @@
   transform: scaleX(var(--face));
 }
 
+.fighter.fx-hit .sprite.puppet {
+  animation: hit-react-cut 0.38s ease;
+}
+
 .fighter.is-down .sprite.puppet {
   opacity: 0.72;
   filter: grayscale(0.65) drop-shadow(0 8px 4px rgba(40, 28, 10, 0.25));
@@ -615,10 +619,10 @@
 
 .claw-flash path {
   fill: none;
-  stroke: #fff8f2;
-  stroke-width: 3.4;
+  stroke: rgba(255, 248, 242, 0.85);
+  stroke-width: 2.2;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 4px rgba(80, 40, 20, 0.55));
+  filter: drop-shadow(0 0 3px rgba(80, 40, 20, 0.4));
 }
 
 @keyframes claw-burst {
@@ -659,15 +663,15 @@
   position: absolute;
   left: 58%;
   top: 48%;
-  width: 42px;
-  height: 28px;
+  width: 36px;
+  height: 24px;
   opacity: 0;
   pointer-events: none;
   background:
-    linear-gradient(115deg, transparent 40%, #fff8f2 41%, #fff8f2 46%, transparent 47%),
-    linear-gradient(125deg, transparent 48%, #fff8f2 49%, #fff8f2 54%, transparent 55%),
-    linear-gradient(135deg, transparent 56%, #fff8f2 57%, #fff8f2 62%, transparent 63%);
-  filter: drop-shadow(0 0 3px rgba(80, 40, 20, 0.45));
+    linear-gradient(115deg, transparent 42%, rgba(255, 248, 242, 0.75) 44%, transparent 47%),
+    linear-gradient(125deg, transparent 50%, rgba(255, 248, 242, 0.7) 52%, transparent 55%),
+    linear-gradient(135deg, transparent 58%, rgba(255, 248, 242, 0.65) 60%, transparent 63%);
+  filter: drop-shadow(0 0 2px rgba(80, 40, 20, 0.35));
 }
 
 .cut.pose-bite .dust,
@@ -1250,9 +1254,7 @@
 }
 
 .fighter .cut.sprite.puppet {
-  height: calc(100cqw * 520 / 400 + 0.45rem);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.82) 88%, transparent 98%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.82) 88%, transparent 98%);
+  height: calc(100cqw * 520 / 400 + 0.2rem);
 }
 
 .cast-puppet .cut.puppet {

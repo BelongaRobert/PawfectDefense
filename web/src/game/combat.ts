@@ -58,18 +58,38 @@ export function currentIntent(enemy: EnemyState): Intent {
   return pattern[enemy.intentIndex % pattern.length]!;
 }
 
-export function intentView(enemy: EnemyState, player: StatusBody): { label: string; value: string; tone: 'bad' | 'good' | 'neutral' } {
+export function intentView(enemy: EnemyState, player: StatusBody): {
+  label: string;
+  value: string;
+  tone: 'bad' | 'good' | 'neutral';
+  kind: Intent['kind'];
+  icon: string;
+} {
   const intent = currentIntent(enemy);
   if (intent.kind === 'attack') {
     const dmg = scaledDamage(intent.amount, enemy, player);
     const hits = intent.hits ?? 1;
-    return { label: 'Attack', value: hits > 1 ? `${dmg}×${hits}` : `${dmg}`, tone: 'bad' };
+    return {
+      label: 'Attack',
+      value: hits > 1 ? `${dmg}×${hits}` : `${dmg}`,
+      tone: 'bad',
+      kind: 'attack',
+      icon: '⚔',
+    };
   }
-  if (intent.kind === 'block') return { label: 'Block', value: `${intent.amount}`, tone: 'good' };
-  if (intent.kind === 'weak') return { label: 'Weak', value: `${intent.amount}`, tone: 'neutral' };
-  if (intent.kind === 'vulnerable') return { label: 'Vulnerable', value: `${intent.amount}`, tone: 'neutral' };
-  if (intent.kind === 'strength') return { label: 'Strength', value: `+${intent.amount}`, tone: 'bad' };
-  return { label: 'Poison', value: `${intent.amount}`, tone: 'bad' };
+  if (intent.kind === 'block') {
+    return { label: 'Block', value: `${intent.amount}`, tone: 'good', kind: 'block', icon: '🛡' };
+  }
+  if (intent.kind === 'weak') {
+    return { label: 'Weak', value: `${intent.amount}`, tone: 'neutral', kind: 'weak', icon: '😵' };
+  }
+  if (intent.kind === 'vulnerable') {
+    return { label: 'Vulnerable', value: `${intent.amount}`, tone: 'neutral', kind: 'vulnerable', icon: '💥' };
+  }
+  if (intent.kind === 'strength') {
+    return { label: 'Strength', value: `+${intent.amount}`, tone: 'bad', kind: 'strength', icon: '💪' };
+  }
+  return { label: 'Poison', value: `${intent.amount}`, tone: 'bad', kind: 'poison', icon: '☠' };
 }
 
 function checkEnd(combat: CombatState): boolean {

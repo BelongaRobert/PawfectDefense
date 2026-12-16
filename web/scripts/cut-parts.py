@@ -310,61 +310,57 @@ def strip_ground(src: Image.Image, name: str) -> Image.Image:
         for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             enqueue(nx, ny)
 
-    # Between-leg columns: keep clearing soft paper upward so a flat white
-    # belly edge does not hang as a cream rectangle over the dirt.
-    for x in range(w):
-        near_fur = any(abs(x - fx) <= 12 for fx in lowest_fur)
-        if near_fur:
-            continue
-        for y in range(h - 1, 392, -1):
+    # Shallow arch: only clear cream under the belly, never punch through chest fur.
+    belly_arches: dict[str, tuple[int, int, int, int]] = {
+        # left, right, peak_y, edge_y — peak stays below white chest mass
+        'lead': (175, 330, 430, 475),
+        'stray': (195, 335, 435, 478),
+        'coyote': (190, 340, 438, 482),
+        'night': (190, 340, 438, 482),
+        'kit': (175, 305, 420, 455),
+        'raccoon': (190, 290, 425, 468),
+        'goose': (245, 355, 445, 485),
+    }
+    arch = belly_arches.get(name)
+    if arch:
+        left, right, peak_y, edge_y = arch
+        span = max(1, right - left)
+        for x in range(left, right + 1):
+            t = (x - left) / span
+            arch_y = int(peak_y + (edge_y - peak_y) * ((2 * t - 1) ** 2))
+            for y in range(arch_y, h):
+                i = y * w + x
+                if seen[i]:
+                    continue
+                keep_paw = False
+                for fx, fy in lowest_fur.items():
+                    if abs(x - fx) <= 16 and y >= fy - 4:
+                        keep_paw = True
+                        break
+                if keep_paw:
+                    continue
+                r, g, b, a = pix[x, y]
+                if a < 12 or looks_like_paper(r, g, b, a, soft=True):
+                    seen[i] = 1
+
+    # Sweep orphan cream shreds at the feet.
+    for y in range(400, h):
+        for x in range(w):
             i = y * w + x
             if seen[i] or pp[x, y]:
                 continue
             r, g, b, a = pix[x, y]
-            if a < 12:
+            if a < 40 or not looks_like_paper(r, g, b, a, soft=True):
                 continue
-            if looks_like_paper(r, g, b, a, soft=True):
+            empty = 0
+            for nx, ny in (
+                (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1),
+                (x + 1, y + 1), (x - 1, y + 1), (x + 1, y - 1), (x - 1, y - 1),
+            ):
+                if not (0 <= nx < w and 0 <= ny < h) or pix[nx, ny][3] < 20 or seen[ny * w + nx]:
+                    empty += 1
+            if empty >= 5:
                 seen[i] = 1
-            else:
-                break
-
-    # Carve a deeper notch under the belly between the front and hind legs.
-    # White chest fur is intentional; the flat cream slab under it is not.
-    belly_gaps: dict[str, tuple[int, int]] = {
-        'lead': (175, 310),
-        'stray': (200, 320),
-        'coyote': (200, 320),
-        'night': (200, 320),
-        'kit': (180, 300),
-        'raccoon': (190, 290),
-        'goose': (250, 340),
-    }
-    gap = belly_gaps.get(name)
-    if gap:
-        left, right = gap
-        for x in range(left, right):
-            for y in range(h - 1, 405, -1):
-                i = y * w + x
-                if seen[i]:
-                    continue
-                if pp[x, y]:
-                    pr, pg, pb, pa = pix[x, y]
-                    # Protected paw columns stay; only chew light belly/cream.
-                    if not looks_like_paper(pr, pg, pb, pa, soft=True):
-                        break
-                    avg = (pr + pg + pb) / 3
-                    if avg < 175:
-                        break
-                r, g, b, a = pix[x, y]
-                if a < 12:
-                    continue
-                avg = (r + g + b) / 3
-                hi, lo = max(r, g, b), min(r, g, b)
-                if avg >= 168 and hi - lo <= 90 and (r - b) < 58:
-                    seen[i] = 1
-                    pp[x, y] = 0
-                elif avg < 155:
-                    break
 
     out = im.copy()
     op = out.load()
@@ -375,35 +371,45 @@ def strip_ground(src: Image.Image, name: str) -> Image.Image:
                 r, g, b, _a = op[x, y]
                 op[x, y] = (r, g, b, 0)
 
-    # Soften the newly exposed bottom edge so a white belly does not read as a
-    # hard cream rectangle after the ground strip is removed.
-    for x in range(w):
-        bottom = None
-        for y in range(h - 1, 359, -1):
-            if op[x, y][3] > 20:
-                bottom = y
-                break
-        if bottom is None or bottom < 390:
-            continue
-        for fade in range(0, 18):
-            y = bottom - fade
-            if y < 360:
-                break
+    # Recolor leftover cream masses under the belly so they read as shaded fur /
+    # dirt contact — never leave a bright paper slab over the floor.
+    belly = belly_arches.get(name)
+    if belly:
+        left, right, _peak, _edge = belly
+        for y in range(380, h):
+            for x in range(left, right + 1):
+                r, g, b, a = op[x, y]
+                if a < 30:
+                    continue
+                avg = (r + g + b) / 3
+                hi, lo = max(r, g, b), min(r, g, b)
+                warm = r - b
+                if avg < 165 or hi - lo > 78:
+                    continue
+                # Keep true white chest higher up; only recolor the lower slab.
+                if y < 405 and avg > 210 and warm < 40:
+                    continue
+                depth = min(1.0, (y - 380) / 90)
+                shade = 0.9 - 0.28 * depth
+                op[x, y] = (
+                    max(0, min(255, int(r * shade + 22 * depth))),
+                    max(0, min(255, int(g * shade + 12 * depth))),
+                    max(0, min(255, int(b * shade + 4 * depth))),
+                    a,
+                )
+    # Soft rim fade wherever light pixels kiss empty space.
+    for y in range(390, h):
+        for x in range(w):
             r, g, b, a = op[x, y]
-            if a < 8:
+            if a < 30 or (r + g + b) / 3 < 155:
                 continue
-            avg = (r + g + b) / 3
-            if avg < 150:
-                continue
-            # Fade alpha and pull light belly toward fur shadow at the cut edge.
-            factor = 0.18 + 0.045 * fade
-            shade = max(0.55, 1.0 - (18 - fade) * 0.028)
-            op[x, y] = (
-                max(0, min(255, int(r * shade))),
-                max(0, min(255, int(g * shade))),
-                max(0, min(255, int(b * shade))),
-                max(0, min(255, int(a * factor))),
-            )
+            near_empty = False
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if not (0 <= nx < w and 0 <= ny < h) or op[nx, ny][3] < 24:
+                    near_empty = True
+                    break
+            if near_empty:
+                op[x, y] = (r, g, b, max(0, min(255, int(a * 0.78))))
     return out
 
 
