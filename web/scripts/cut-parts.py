@@ -8,6 +8,7 @@ when the part rotates. At rest the layers stack back into the painting.
 from __future__ import annotations
 
 import os
+import statistics
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src', 'assets', 'combat'))
@@ -106,310 +107,273 @@ def union(a: Image.Image, b: Image.Image) -> Image.Image:
     return Image.frombytes('L', SIZE, data)
 
 
-# Seed points between the legs where the painted cream paper still shows.
+# Under-belly paper tunnel (left, right, peak_y, edge_y).
+# Only cream PAPER below this arch is cleared — never body-kept legs.
+# peak_y is the highest (smallest y) clear line under the belly mid-gap.
+BELLY_ARCHES: dict[str, tuple[int, int, int, int]] = {
+    'lead': (178, 308, 328, 455),
+    'stray': (220, 308, 345, 450),
+    'coyote': (228, 316, 350, 460),
+    'night': (226, 318, 350, 460),
+    'kit': (200, 308, 340, 440),
+    'raccoon': (178, 252, 360, 455),
+    'goose': (250, 345, 390, 460),
+}
+
 GAP_SEEDS: dict[str, list[tuple[int, int]]] = {
     'lead': [
         (248, 448), (210, 458), (290, 458), (160, 465), (340, 460),
         (230, 470), (270, 468), (200, 475), (300, 474), (250, 482),
+        (120, 490), (380, 490), (250, 500), (180, 495), (320, 495),
     ],
     'kit': [
         (250, 430), (200, 440), (300, 438), (230, 448), (270, 446),
-        (220, 452), (280, 450), (250, 456),
+        (220, 452), (280, 450), (250, 456), (190, 460), (310, 460),
     ],
     'stray': [
         (250, 450), (200, 460), (300, 458), (170, 468), (330, 465),
-        (235, 472), (215, 478), (275, 476),
+        (235, 472), (215, 478), (275, 476), (150, 485), (360, 485),
+        (250, 490),
     ],
     'coyote': [
         (250, 452), (200, 462), (300, 460), (170, 470), (330, 468),
         (235, 474), (215, 482), (275, 480), (255, 488),
-        (220, 450), (280, 448), (240, 465), (260, 470), (250, 495),
+        (140, 500), (370, 500), (250, 495),
     ],
     'night': [
         (250, 452), (200, 462), (300, 460), (170, 470), (330, 468),
         (235, 474), (215, 482), (275, 480), (255, 488),
-        (220, 450), (280, 448), (240, 465), (260, 470), (250, 495),
+        (140, 500), (370, 500), (250, 495),
     ],
     'raccoon': [
         (240, 430), (200, 440), (280, 438), (220, 450), (260, 448),
         (245, 460), (230, 468), (255, 466), (210, 455), (270, 454),
-        (240, 475), (250, 482),
+        (240, 475), (250, 482), (190, 485), (300, 485),
     ],
     'goose': [
         (300, 450), (260, 458), (340, 455), (290, 465), (320, 462),
         (280, 472), (310, 470), (295, 478), (270, 445), (330, 445),
-        (250, 468), (350, 468), (300, 480),
+        (250, 468), (350, 468), (300, 480), (240, 490), (360, 490),
     ],
 }
 
 
-def strip_ground(src: Image.Image, name: str) -> Image.Image:
-    """Clear cream paper under and between the paws without eating the feet."""
-    im = src.copy()
-    w, h = im.size
-    pix = im.load()
-    protect = Image.new('L', (w, h), 0)
-    pp = protect.load()
+def _limb_protect_mask(name: str) -> Image.Image:
+    mask = Image.new('L', SIZE, 0)
+    draw = ImageDraw.Draw(mask)
+    for part, cfg in ANIMALS.get(name, {}).items():
+        if part in ('hind', 'fore', 'foot'):
+            draw.polygon(cfg['poly'], fill=255)
+            x, y = cfg['pivot']
+            rad = max(16, int(cfg.get('cap', 24) * 0.55))
+            draw.ellipse((x - rad, y - rad, x + rad, y + rad), fill=255)
+    # Mild grow so paw tips survive; keep tight so cream platter is not protected.
+    return mask.filter(ImageFilter.MaxFilter(5))
 
-    def looks_like_paper(r: int, g: int, b: int, a: int, soft: bool = False) -> bool:
+
+def _arch_y(arch: tuple[int, int, int, int], x: int) -> int:
+    left, right, peak_y, edge_y = arch
+    span = max(1, right - left)
+    t = (max(left, min(right, x)) - left) / span
+    return int(peak_y + (edge_y - peak_y) * ((2 * t - 1) ** 2))
+
+
+def strip_ground(src: Image.Image, name: str) -> Image.Image:
+    """Clear cream platter + between-leg paper after matte-feet.py.
+
+    STS rubric: dirt must read through the belly/leg gap; paws sit on dirt,
+    not on a cream platter. Never clear inside limb polys (paws/socks stay).
+    """
+    out = src.copy()
+    w, h = out.size
+    op = out.load()
+    limb = Image.new('L', SIZE, 0)
+    draw = ImageDraw.Draw(limb)
+    hind_xs: list[int] = []
+    fore_xs: list[int] = []
+    for part, cfg in ANIMALS.get(name, {}).items():
+        if part in ('hind', 'fore', 'foot'):
+            draw.polygon(cfg['poly'], fill=255)
+            xs = [p[0] for p in cfg['poly']]
+            if part == 'hind':
+                hind_xs = xs
+            if part in ('fore', 'foot'):
+                fore_xs = xs
+    # Lead keeps a middle standing leg on the body (not punched into fore/hind).
+    if name == 'lead':
+        draw.polygon(
+            [(252, 368), (288, 358), (295, 448), (278, 475), (255, 470), (248, 400)],
+            fill=255,
+        )
+    # Core limbs only for gap clear — no grow (grow was shielding cream walls).
+    lp = limb.load()
+    limb_soft = limb.filter(ImageFilter.MaxFilter(5))
+    lsp = limb_soft.load()
+
+    def is_paper(r: int, g: int, b: int, a: int) -> bool:
         if a < 12:
             return False
-        avg = (r + g + b) / 3
-        hi, lo = max(r, g, b), min(r, g, b)
-        warm = r - b
-        if soft:
-            if avg < 118 or r < 112:
-                return False
-            if hi - lo > 86:
-                return False
-            if warm > 48 and avg < 175:
-                return False
-            return True
-        if avg < 140 or r < 136 or b < 90:
-            return False
-        if hi - lo > 82:
-            return False
-        if warm > 50 and avg < 182:
-            return False
-        return True
+        avg = (r + g + b) / 3.0
+        sat = max(r, g, b) - min(r, g, b)
+        return avg >= 155 and sat <= 52
 
-    def looks_like_fur(r: int, g: int, b: int, a: int) -> bool:
+    # Gap = open space BETWEEN limb bboxes (facing-aware). Never min/max of both.
+    arch = BELLY_ARCHES.get(name)
+    if name == 'goose':
+        gap = (250, 340)
+    elif hind_xs and fore_xs:
+        h_lo, h_hi = min(hind_xs), max(hind_xs)
+        f_lo, f_hi = min(fore_xs), max(fore_xs)
+        if h_hi < f_lo:
+            gap = (h_hi + 2, f_lo - 2)
+        elif f_hi < h_lo:
+            gap = (f_hi + 2, h_lo - 2)
+        elif arch:
+            gap = (arch[0], arch[1])
+        else:
+            gap = None
+    elif arch:
+        gap = (arch[0], arch[1])
+    else:
+        gap = None
+
+    def is_fur(r: int, g: int, b: int, a: int) -> bool:
         if a < 40:
             return False
-        if looks_like_paper(r, g, b, a, soft=True):
-            return False
-        avg = (r + g + b) / 3
-        hi, lo = max(r, g, b), min(r, g, b)
-        warm = r - b
-        if avg < 150:
-            return True
-        if warm > 34 and avg < 200 and hi - lo > 28:
-            return True
-        if hi - lo > 70 and avg < 210:
-            return True
-        return False
+        return max(r, g, b) - min(r, g, b) >= 55
 
-    # Seed protect on true fur only.
-    for y in range(340, h):
-        for x in range(w):
-            r, g, b, a = pix[x, y]
-            if looks_like_fur(r, g, b, a):
-                pp[x, y] = 255
+    if gap:
+        left, right = gap
+        for x in range(left, right + 1):
+            y0 = _arch_y(arch, x) if arch else 335
+            for y in range(y0, h):
+                if lp[x, y]:
+                    continue
+                r, g, b, a = op[x, y]
+                if a < 12 or is_fur(r, g, b, a):
+                    continue
+                avg = (r + g + b) / 3.0
+                sat = max(r, g, b) - min(r, g, b)
+                # Under belly: clear any flat cream so dirt reads through (STS).
+                if y < 400:
+                    if avg < 165 or sat > 55:
+                        continue
+                elif not is_paper(r, g, b, a):
+                    continue
+                op[x, y] = (r, g, b, 0)
 
-    stack: list[tuple[int, int]] = [(x, y) for y in range(340, h) for x in range(w) if pp[x, y]]
-    while stack:
-        x, y = stack.pop()
-        for nx, ny in ((x + 1, y), (x - 1, y), (x, y - 1), (x + 1, y - 1), (x - 1, y - 1)):
-            if not (0 <= nx < w and 340 <= ny < h) or pp[nx, ny]:
-                continue
-            r, g, b, a = pix[nx, ny]
-            if a < 30 or looks_like_paper(r, g, b, a, soft=True):
-                continue
-            pp[nx, ny] = 255
-            stack.append((nx, ny))
-
-    # White paws are paper-colored and often touch the cream strip. Protect a
-    # narrow column under each fur foot, stopping once the paper fans out into
-    # the wide ground platter.
-    lowest_fur: dict[int, int] = {}
+    # Flood paper from under-foot seeds (platter), stopping at soft limbs / non-paper.
+    seen = bytearray(w * h)
+    flood: list[tuple[int, int]] = []
+    for sx, sy in GAP_SEEDS.get(name, []):
+        if 0 <= sx < w and 0 <= sy < h and not lsp[sx, sy] and is_paper(*op[sx, sy]):
+            flood.append((sx, sy))
+            seen[sy * w + sx] = 1
     for x in range(w):
-        for y in range(h - 1, 339, -1):
-            if not pp[x, y]:
+        for y in range(h - 1, max(450, h - 40), -1):
+            if lsp[x, y]:
+                break
+            if is_paper(*op[x, y]):
+                i = y * w + x
+                if not seen[i]:
+                    seen[i] = 1
+                    flood.append((x, y))
+                break
+    while flood:
+        x, y = flood.pop()
+        if lsp[x, y] or not is_paper(*op[x, y]):
+            continue
+        r, g, b, _a = op[x, y]
+        op[x, y] = (r, g, b, 0)
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if not (0 <= nx < w and 420 <= ny < h):
                 continue
-            r, g, b, a = pix[x, y]
-            if not looks_like_paper(r, g, b, a, soft=True):
-                lowest_fur[x] = y
-                break
+            if lsp[nx, ny]:
+                continue
+            i = ny * w + nx
+            if seen[i]:
+                continue
+            if is_paper(*op[nx, ny]):
+                seen[i] = 1
+                flood.append((nx, ny))
 
-    def paper_run(cx: int, cy: int) -> int:
-        if not (0 <= cx < w and 0 <= cy < h):
-            return 0
-        r, g, b, a = pix[cx, cy]
-        if not looks_like_paper(r, g, b, a, soft=True):
-            return 0
-        left = 0
-        while cx - left - 1 >= 0:
-            nr, ng, nb, na = pix[cx - left - 1, cy]
-            if not looks_like_paper(nr, ng, nb, na, soft=True):
-                break
-            left += 1
-        right = 0
-        while cx + right + 1 < w:
-            nr, ng, nb, na = pix[cx + right + 1, cy]
-            if not looks_like_paper(nr, ng, nb, na, soft=True):
-                break
-            right += 1
-        return left + right + 1
+    # Wide paper under feet outside soft limbs (platter shelves).
+    for y in range(448, h):
+        x = 0
+        while x < w:
+            if lsp[x, y] or not is_paper(*op[x, y]):
+                x += 1
+                continue
+            x0 = x
+            while x < w and not lsp[x, y] and is_paper(*op[x, y]):
+                x += 1
+            if x - x0 >= 6:
+                for xx in range(x0, x):
+                    r, g, b, _a = op[xx, y]
+                    op[xx, y] = (r, g, b, 0)
 
-    for x, fy in lowest_fur.items():
-        for dy in range(0, 34):
-            y = fy + dy
-            if y >= h:
-                break
-            run = paper_run(x, y)
-            if run == 0:
-                # Keep scanning a couple rows for gaps inside a paw.
-                if dy < 4:
-                    continue
-                break
-            if run > 22 and dy > 4:
-                break
-            for dx in range(-2, 3):
-                nx = x + dx
-                if not (0 <= nx < w) or pp[nx, y]:
-                    continue
-                r, g, b, a = pix[nx, y]
-                if looks_like_paper(r, g, b, a, soft=True) and paper_run(nx, y) <= 26:
-                    pp[nx, y] = 255
+    # Deep platter leftovers far below toes, outside soft limbs only.
+    for y in range(475, h):
+        for x in range(w):
+            if lsp[x, y]:
+                continue
+            r, g, b, a = op[x, y]
+            if is_paper(r, g, b, a):
+                op[x, y] = (r, g, b, 0)
+    return out
 
-    # Gap seeds reopen between-leg cream that paw columns may have sealed.
-    for seed in GAP_SEEDS.get(name, []):
-        sx, sy = seed
-        for dy in range(-14, 15):
-            for dx in range(-14, 15):
-                x, y = sx + dx, sy + dy
-                if not (0 <= x < w and 380 <= y < h):
-                    continue
-                r, g, b, a = pix[x, y]
-                if not looks_like_paper(r, g, b, a, soft=True):
-                    continue
-                if lowest_fur.get(x, -1) >= y - 8:
-                    continue
-                pp[x, y] = 0
+
+
+def strip_limb_paper(layer: Image.Image, min_y: int = 400) -> Image.Image:
+    """Flood-clear cream paper upward from the bottom of a limb/body layer.
+
+    White socks stay: only warm flat cream (not bright fur) is cleared.
+    """
+    im = layer.copy()
+    w, h = im.size
+    pix = im.load()
+    bbox = im.getbbox()
+    if not bbox:
+        return im
+
+    def is_platter(r: int, g: int, b: int, a: int) -> bool:
+        if a < 12:
+            return False
+        avg = (r + g + b) / 3.0
+        sat = max(r, g, b) - min(r, g, b)
+        # Warm cream platter — exclude bright white socks (avg > 232).
+        if avg < 155 or avg > 232 or sat > 50:
+            return False
+        return r >= b - 2
 
     seen = bytearray(w * h)
     flood: list[tuple[int, int]] = []
-
-    def enqueue(x: int, y: int) -> None:
-        if 0 <= x < w and 360 <= y < h and not seen[y * w + x] and not pp[x, y]:
-            r, g, b, a = pix[x, y]
-            if looks_like_paper(r, g, b, a, soft=True):
+    _, _, _, bottom = bbox
+    for x in range(w):
+        for y in range(min(h - 1, bottom), max(min_y, bottom - 45), -1):
+            if is_platter(*pix[x, y]):
                 flood.append((x, y))
-
-    # Start from every paper pixel that already touches empty space.
-    for y in range(360, h):
-        for x in range(w):
-            r, g, b, a = pix[x, y]
-            if a < 12 or pp[x, y] or not looks_like_paper(r, g, b, a, soft=True):
-                continue
-            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if not (0 <= nx < w and 0 <= ny < h) or pix[nx, ny][3] < 12:
-                    flood.append((x, y))
-                    break
-    for seed in GAP_SEEDS.get(name, []):
-        enqueue(*seed)
+                seen[y * w + x] = 1
+                break
     while flood:
         x, y = flood.pop()
-        i = y * w + x
-        if not (0 <= x < w and 360 <= y < h) or seen[i] or pp[x, y]:
+        if not is_platter(*pix[x, y]):
             continue
-        r, g, b, a = pix[x, y]
-        if not looks_like_paper(r, g, b, a, soft=True):
+        if y < min_y:
             continue
-        seen[i] = 1
+        r, g, b, _a = pix[x, y]
+        pix[x, y] = (r, g, b, 0)
         for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            enqueue(nx, ny)
-
-    # Shallow arch: only clear cream under the belly, never punch through chest fur.
-    belly_arches: dict[str, tuple[int, int, int, int]] = {
-        # left, right, peak_y, edge_y — peak stays below white chest mass
-        'lead': (175, 330, 430, 475),
-        'stray': (195, 335, 435, 478),
-        'coyote': (190, 340, 438, 482),
-        'night': (190, 340, 438, 482),
-        'kit': (175, 305, 420, 455),
-        'raccoon': (190, 290, 425, 468),
-        'goose': (245, 355, 445, 485),
-    }
-    arch = belly_arches.get(name)
-    if arch:
-        left, right, peak_y, edge_y = arch
-        span = max(1, right - left)
-        for x in range(left, right + 1):
-            t = (x - left) / span
-            arch_y = int(peak_y + (edge_y - peak_y) * ((2 * t - 1) ** 2))
-            for y in range(arch_y, h):
-                i = y * w + x
-                if seen[i]:
-                    continue
-                keep_paw = False
-                for fx, fy in lowest_fur.items():
-                    if abs(x - fx) <= 16 and y >= fy - 4:
-                        keep_paw = True
-                        break
-                if keep_paw:
-                    continue
-                r, g, b, a = pix[x, y]
-                if a < 12 or looks_like_paper(r, g, b, a, soft=True):
-                    seen[i] = 1
-
-    # Sweep orphan cream shreds at the feet.
-    for y in range(400, h):
-        for x in range(w):
-            i = y * w + x
-            if seen[i] or pp[x, y]:
+            if not (0 <= nx < w and min_y <= ny < h):
                 continue
-            r, g, b, a = pix[x, y]
-            if a < 40 or not looks_like_paper(r, g, b, a, soft=True):
+            i = ny * w + nx
+            if seen[i]:
                 continue
-            empty = 0
-            for nx, ny in (
-                (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1),
-                (x + 1, y + 1), (x - 1, y + 1), (x + 1, y - 1), (x - 1, y - 1),
-            ):
-                if not (0 <= nx < w and 0 <= ny < h) or pix[nx, ny][3] < 20 or seen[ny * w + nx]:
-                    empty += 1
-            if empty >= 5:
+            if is_platter(*pix[nx, ny]):
                 seen[i] = 1
+                flood.append((nx, ny))
+    return im
 
-    out = im.copy()
-    op = out.load()
-    for y in range(h):
-        row = y * w
-        for x in range(w):
-            if seen[row + x]:
-                r, g, b, _a = op[x, y]
-                op[x, y] = (r, g, b, 0)
-
-    # Shade bright underbelly / chest-slab pixels so they don't read as cream paper
-    # when the animal stands on dirt (STS silhouettes are grounded, not sticker-bright).
-    belly = belly_arches.get(name)
-    if belly:
-        left, right, _peak, _edge = belly
-        # Widen a bit — white chest often sits outside the narrow leg gap.
-        left = max(0, left - 30)
-        right = min(w - 1, right + 30)
-        for y in range(300, h):
-            for x in range(left, right + 1):
-                r, g, b, a = op[x, y]
-                if a < 30:
-                    continue
-                avg = (r + g + b) / 3
-                hi, lo = max(r, g, b), min(r, g, b)
-                if avg < 170 or hi - lo > 85:
-                    continue
-                depth = min(1.0, max(0.0, (y - 300) / 140))
-                shade = 0.7 - 0.2 * depth
-                op[x, y] = (
-                    max(0, min(255, int(r * shade + 32 * depth))),
-                    max(0, min(255, int(g * shade + 18 * depth))),
-                    max(0, min(255, int(b * shade + 8 * depth))),
-                    a,
-                )
-    # Soft rim fade wherever light pixels kiss empty space.
-    for y in range(390, h):
-        for x in range(w):
-            r, g, b, a = op[x, y]
-            if a < 30 or (r + g + b) / 3 < 155:
-                continue
-            near_empty = False
-            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if not (0 <= nx < w and 0 <= ny < h) or op[nx, ny][3] < 24:
-                    near_empty = True
-                    break
-            if near_empty:
-                op[x, y] = (r, g, b, max(0, min(255, int(a * 0.78))))
-    return out
 
 
 def build(name: str, src: Image.Image) -> dict[str, Image.Image]:
@@ -450,7 +414,72 @@ def build(name: str, src: Image.Image) -> dict[str, Image.Image]:
 
     body_mask = subtract(animal, body_cut)
     layers['body'] = apply_mask(src, body_mask)
+    for part, layer in list(layers.items()):
+        if part in ('hind', 'fore', 'foot'):
+            layers[part] = strip_limb_paper(layer, min_y=448)
+            layers[part] = sculpt_paw_column(layers[part])
+            layers[part] = recolor_sock_tips(layers[part])
+        elif part == 'body':
+            layers[part] = strip_limb_paper(layer, min_y=448)
     return layers
+
+
+def sculpt_paw_column(
+    layer: Image.Image,
+    ankle_y: int = 380,
+    half: int = 11,
+    start_y: int = 385,
+) -> Image.Image:
+    """Below the ankle, keep a narrow paw column and drop side cream slabs.
+
+    Painted white socks share cream tones with the paper platter; rembg cannot
+    separate them. Narrowing the silhouette under the ankle removes the
+    rectangular pedestal while keeping a grounded toe contact.
+    """
+    im = layer.copy()
+    w, h = im.size
+    pix = im.load()
+    xs: list[int] = []
+    for y in range(max(0, ankle_y - 15), min(h, ankle_y + 5)):
+        for x in range(w):
+            if pix[x, y][3] > 50:
+                xs.append(x)
+    if not xs:
+        return im
+    axis = int(statistics.median(xs))
+    for y in range(start_y, h):
+        t = half + (2 if y > start_y + 15 else 0)
+        for x in range(w):
+            r, g, b, a = pix[x, y]
+            if a < 12:
+                continue
+            if abs(x - axis) <= t:
+                continue
+            pix[x, y] = (r, g, b, 0)
+    return im
+
+
+def recolor_sock_tips(layer: Image.Image, y0: int = 400) -> Image.Image:
+    """Warm cream sock paint reads as paper; shift tips toward cooler white fur."""
+    im = layer.copy()
+    w, h = im.size
+    pix = im.load()
+    for y in range(y0, h):
+        for x in range(w):
+            r, g, b, a = pix[x, y]
+            if a < 20:
+                continue
+            avg = (r + g + b) / 3.0
+            sat = max(r, g, b) - min(r, g, b)
+            if sat > 55 or avg < 150:
+                continue
+            nr = min(255, int(r * 0.35 + 236 * 0.65))
+            ng = min(255, int(g * 0.35 + 232 * 0.65))
+            nb = min(255, int(b * 0.25 + 228 * 0.75))
+            if y >= 448:
+                nr, ng, nb = int(nr * 0.82), int(ng * 0.82), int(nb * 0.82)
+            pix[x, y] = (nr, ng, nb, a)
+    return im
 
 
 def paste_rot(base: Image.Image, layer: Image.Image, pivot: tuple[int, int], angle: float) -> None:
