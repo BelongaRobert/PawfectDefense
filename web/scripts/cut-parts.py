@@ -371,26 +371,29 @@ def strip_ground(src: Image.Image, name: str) -> Image.Image:
                 r, g, b, _a = op[x, y]
                 op[x, y] = (r, g, b, 0)
 
-    # Recolor bright underbelly / cream masses so they read as shaded fur over dirt.
+    # Shade bright underbelly / chest-slab pixels so they don't read as cream paper
+    # when the animal stands on dirt (STS silhouettes are grounded, not sticker-bright).
     belly = belly_arches.get(name)
     if belly:
         left, right, _peak, _edge = belly
-        for y in range(340, h):
+        # Widen a bit — white chest often sits outside the narrow leg gap.
+        left = max(0, left - 30)
+        right = min(w - 1, right + 30)
+        for y in range(300, h):
             for x in range(left, right + 1):
                 r, g, b, a = op[x, y]
                 if a < 30:
                     continue
                 avg = (r + g + b) / 3
                 hi, lo = max(r, g, b), min(r, g, b)
-                if avg < 155 or hi - lo > 85:
+                if avg < 170 or hi - lo > 85:
                     continue
-                depth = min(1.0, max(0.0, (y - 340) / 110))
-                # Pull paper-bright belly toward warm dirt-shadow fur.
-                shade = 0.78 - 0.22 * depth
+                depth = min(1.0, max(0.0, (y - 300) / 140))
+                shade = 0.7 - 0.2 * depth
                 op[x, y] = (
-                    max(0, min(255, int(r * shade + 28 * depth))),
-                    max(0, min(255, int(g * shade + 16 * depth))),
-                    max(0, min(255, int(b * shade + 6 * depth))),
+                    max(0, min(255, int(r * shade + 32 * depth))),
+                    max(0, min(255, int(g * shade + 18 * depth))),
+                    max(0, min(255, int(b * shade + 8 * depth))),
                     a,
                 )
     # Soft rim fade wherever light pixels kiss empty space.
