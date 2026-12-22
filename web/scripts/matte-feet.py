@@ -145,7 +145,14 @@ def matte(name: str, session) -> None:
                     op[xx, y] = (r, g, b, 0)
                     cleared += 1
 
-    out.save(path, "WEBP", quality=90, method=6)
+    # Lossy VP8X only — VP8L (lossless) fails on iPad Safari.
+    pix = out.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = pix[x, y]
+            if a == 0:
+                pix[x, y] = (0, 0, 0, 0)
+    out.save(path, "WEBP", quality=90, method=6, lossless=False)
     opaque_low = sum(1 for y in range(440, min(h, 480)) for x in range(w) if op[x, y][3] > 40)
     print(name, "cleared", cleared, "opaque_y440_480", opaque_low, "bbox", out.getbbox())
 
