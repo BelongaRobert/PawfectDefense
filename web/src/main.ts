@@ -722,12 +722,16 @@ function kick(el: HTMLElement, cls: string, late = false): void {
   window.setTimeout(() => el.classList.remove(cls, 'fx-late'), late ? 1200 : 720);
 }
 
-function floatNum(el: HTMLElement, text: string, kind: 'hurt' | 'block', late = false): void {
-  const span = document.createElement('span');
-  span.className = `dmg-float ${kind}${late ? ' fx-late' : ''}`;
-  span.textContent = text;
-  el.appendChild(span);
-  window.setTimeout(() => span.remove(), late ? 1200 : 900);
+function floatNum(el: HTMLElement, text: string, kind: 'hurt' | 'block', late = false, delay = 0): void {
+  const spawn = (): void => {
+    const span = document.createElement('span');
+    span.className = `dmg-float ${kind}${late ? ' fx-late' : ''}`;
+    span.textContent = text;
+    el.appendChild(span);
+    window.setTimeout(() => span.remove(), late ? 1200 : 900);
+  };
+  if (delay > 0) window.setTimeout(spawn, delay);
+  else spawn();
 }
 
 function cardKind(el: HTMLElement): 'attack' | 'skill' | 'power' {
@@ -746,20 +750,24 @@ function flightDestination(
   const struck = fresh
     .map((line) => nameStarts(line.text, names, ' takes '))
     .filter((name): name is string => !!name);
+  const aim = (fighter: HTMLElement | null): HTMLElement | null =>
+    fighter?.querySelector<HTMLElement>('.sprite') ?? fighter;
   const byName = (name: string): HTMLElement | null => {
     const enemy = combat.enemies.find((entry) => entry.name === name);
     if (!enemy) return null;
-    return root.querySelector<HTMLElement>(`[data-act="enemy"][data-id="${CSS.escape(enemy.uid)}"]`);
+    return aim(root.querySelector<HTMLElement>(`[data-act="enemy"][data-id="${CSS.escape(enemy.uid)}"]`));
   };
   if (kind === 'power') return root.querySelector('.field');
   if (kind === 'attack' || struck.length > 0) {
     if (struck.length === 1) return byName(struck[0]!) ?? root.querySelector('.foes');
     if (struck.length > 1) return root.querySelector('.foes');
     const living = combat.enemies.find((enemy) => enemy.hp > 0);
-    if (living) return root.querySelector(`[data-id="${CSS.escape(living.uid)}"]`);
+    if (living) {
+      return aim(root.querySelector<HTMLElement>(`[data-id="${CSS.escape(living.uid)}"]`));
+    }
     return root.querySelector('.foes');
   }
-  return root.querySelector('[data-who="you"]');
+  return aim(root.querySelector<HTMLElement>('[data-who="you"]'));
 }
 
 /** A copy of the card travels to its target. The hand copy fades in place. */
@@ -777,7 +785,7 @@ function launchCard(source: HTMLElement, dest: HTMLElement | null, kind: 'attack
   ghost.style.top = `${from.top}px`;
   ghost.style.width = `${from.width}px`;
   ghost.style.height = `${from.height}px`;
-  const yBias = kind === 'power' ? 0.28 : 0.42;
+  const yBias = kind === 'power' ? 0.28 : kind === 'attack' ? 0.36 : 0.4;
   const dx = to.left + to.width / 2 - (from.left + from.width / 2);
   const dy = to.top + to.height * yBias - (from.top + from.height / 2);
   ghost.style.setProperty('--dx', `${Math.round(dx)}px`);
@@ -802,10 +810,31 @@ function promptText(combat: CombatState): string {
   return '';
 }
 
+function intentHtml(intent: ReturnType<typeof intentView>): string {
+  return `<div class="intent-bubble intent-${intent.tone} intent-${intent.kind}" data-intent="${escapeHtml(intent.label)} ${escapeHtml(intent.value)}" title="${escapeHtml(intent.label)} ${escapeHtml(intent.value)}" aria-label="${escapeHtml(intent.label)} ${escapeHtml(intent.value)}"><span class="intent-icon" aria-hidden="true">${intent.icon}</span><strong>${escapeHtml(intent.value)}</strong></div>`;
+}
+
+function plateHtml(name: string, hp: number, maxHp: number, body: { block: number; strength: number; dexterity: number; weak: number; vulnerable: number; poison: number }, you = false): string {
+  const pct = Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)));
+  const block = body.block > 0 ? `<span class="block-orb" title="Block">${body.block}</span>` : '';
+  return `
+    <div class="plate">
+      <div class="plate-top">
+        <div class="plate-name">${escapeHtml(name)}</div>
+        <div class="hpnum">${Math.max(0, hp)}/${maxHp}</div>
+      </div>
+      <div class="hp-row">
+        ${block}
+        <div class="hpbar${you ? ' you' : ''}"><span style="width:${pct}%"></span></div>
+      </div>
+      <div class="chips">${statusChips(body, true)}</div>
+    </div>
+  `;
+}
+
 function fighterEnemy(enemy: CombatState['enemies'][number], combat: CombatState, fx: string): string {
   const alive = enemy.hp > 0;
   const intent = alive ? intentView(enemy, combat.player) : null;
-  const pct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
   const aiming = alive && (combat.pending?.type === 'target' || combat.pending?.type === 'potion');
   const shade = enemy.defId.endsWith('2') || enemy.defId === 'pound_van';
   const spec = critterForEnemy(enemy.defId);
@@ -814,31 +843,41 @@ function fighterEnemy(enemy: CombatState['enemies'][number], combat: CombatState
     : `<img class="sprite${shade ? ' is-shade' : ''}${MIRROR_ENEMY.has(enemy.defId) ? ' face-flip' : ''}" src="${enemyArt(enemy.defId)}" alt="" draggable="false" />`;
   return `
     <button class="fighter ${fx} ${alive ? '' : 'is-down'} ${aiming ? 'is-aim' : ''}" type="button" data-act="enemy" data-id="${escapeHtml(enemy.uid)}" ${aiming ? '' : 'disabled'}>
-      ${
-        intent
-          ? `<div class="intent-bubble intent-${intent.tone}" data-intent="${escapeHtml(intent.label)} ${escapeHtml(intent.value)}"><span>${escapeHtml(intent.label)}</span><strong>${escapeHtml(intent.value)}</strong></div>`
-          : ''
-      }
+      ${intent ? intentHtml(intent) : ''}
       ${portrait}
-      <div class="plate">
-        <div class="plate-name">${escapeHtml(enemy.name)}</div>
-        <div class="hpnum">${Math.max(0, enemy.hp)}/${enemy.maxHp}</div>
-        <div class="hpbar"><span style="width:${pct}%"></span></div>
-        <div class="chips">${statusChips(enemy)}</div>
-      </div>
+      ${plateHtml(enemy.name, enemy.hp, enemy.maxHp, enemy)}
     </button>
   `;
 }
 
-function paintPlate(node: HTMLElement, hp: number, maxHp: number, chips: string, name: string): void {
+function paintPlate(
+  node: HTMLElement,
+  hp: number,
+  maxHp: number,
+  body: { block: number; strength: number; dexterity: number; weak: number; vulnerable: number; poison: number },
+  name: string,
+): void {
   const nameEl = node.querySelector('.plate-name');
   if (nameEl) nameEl.textContent = name;
   const hpEl = node.querySelector('.hpnum');
   if (hpEl) hpEl.textContent = `${Math.max(0, hp)}/${maxHp}`;
   const bar = node.querySelector<HTMLElement>('.hpbar > span');
   if (bar) bar.style.width = `${Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)))}%`;
+  let block = node.querySelector<HTMLElement>('.block-orb');
+  const row = node.querySelector('.hp-row');
+  if (body.block > 0) {
+    if (!block && row) {
+      block = document.createElement('span');
+      block.className = 'block-orb';
+      block.title = 'Block';
+      row.prepend(block);
+    }
+    if (block) block.textContent = `${body.block}`;
+  } else {
+    block?.remove();
+  }
   const chip = node.querySelector('.chips');
-  if (chip) chip.innerHTML = chips;
+  if (chip) chip.innerHTML = statusChips(body, true);
 }
 
 function paintEnemy(node: HTMLElement, enemy: CombatState['enemies'][number], combat: CombatState): void {
@@ -848,7 +887,7 @@ function paintEnemy(node: HTMLElement, enemy: CombatState['enemies'][number], co
   node.classList.toggle('is-aim', aiming);
   if (aiming) node.removeAttribute('disabled');
   else node.setAttribute('disabled', '');
-  paintPlate(node, enemy.hp, enemy.maxHp, statusChips(enemy), enemy.name);
+  paintPlate(node, enemy.hp, enemy.maxHp, enemy, enemy.name);
   const puppet = node.querySelector<HTMLElement>('.puppet');
   if (!alive) {
     node.querySelector('.intent-bubble')?.remove();
@@ -858,8 +897,8 @@ function paintEnemy(node: HTMLElement, enemy: CombatState['enemies'][number], co
   }
   if (puppet) {
     const upcoming = intentView(enemy, combat.player);
-    puppet.classList.toggle('is-stalk', upcoming.label === 'Attack');
-    puppet.classList.toggle('is-guard', upcoming.label === 'Block');
+    puppet.classList.toggle('is-stalk', upcoming.kind === 'attack');
+    puppet.classList.toggle('is-guard', upcoming.kind === 'block');
   }
   const intent = intentView(enemy, combat.player);
   const key = `${intent.label} ${intent.value}`;
@@ -869,9 +908,7 @@ function paintEnemy(node: HTMLElement, enemy: CombatState['enemies'][number], co
     node.prepend(bubble);
   }
   if (bubble.dataset.intent && bubble.dataset.intent !== key) kick(node, 'fx-intent');
-  bubble.dataset.intent = key;
-  bubble.className = `intent-bubble intent-${intent.tone}`;
-  bubble.innerHTML = `<span>${escapeHtml(intent.label)}</span><strong>${escapeHtml(intent.value)}</strong>`;
+  bubble.outerHTML = intentHtml(intent);
 }
 
 function updateCardButton(el: HTMLElement, card: CardInstance, combat: CombatState): void {
@@ -921,7 +958,8 @@ function syncHand(
       window.setTimeout(() => el.remove(), 280);
     } else el.remove();
   }
-  for (const card of combat.hand) {
+  const total = Math.max(1, combat.hand.length);
+  combat.hand.forEach((card, index) => {
     const existing = hand.querySelector<HTMLElement>(`[data-id="${CSS.escape(card.uid)}"]`);
     if (!existing || existing.classList.contains('fx-played')) {
       const wrap = document.createElement('div');
@@ -931,16 +969,20 @@ function syncHand(
         act: exhaust ? 'exhaust' : 'play',
         selected,
         disabled: exhaust ? false : !selected && !cardPlayable(combat, card),
+        index,
+        total,
       }).trim();
       const el = wrap.firstElementChild as HTMLElement | null;
-      if (!el) continue;
+      if (!el) return;
       if (prev && motionOk()) el.classList.add('fx-draw');
       hand.appendChild(el);
     } else {
       updateCardButton(existing, card, combat);
+      existing.style.setProperty('--fan-i', String(index));
+      existing.style.setProperty('--fan-n', String(total));
       hand.appendChild(existing);
     }
-  }
+  });
   const empty = hand.querySelector('.empty-hand');
   const still = hand.querySelector('.pcard:not(.fx-played)');
   if (!still && !empty) {
@@ -958,6 +1000,9 @@ function syncChrome(root: Element, combat: CombatState): void {
     prompt.textContent = text;
     prompt.hidden = !text;
   }
+  const field = root.querySelector<HTMLElement>('.field');
+  const targeting = combat.pending?.type === 'target' || combat.pending?.type === 'potion';
+  field?.classList.toggle('is-targeting', !!targeting);
   const energy = root.querySelector('.energy');
   if (energy) energy.innerHTML = `${combat.player.energy}<span>/${combat.player.maxEnergy}</span>`;
   const potion = getState().potion;
@@ -969,18 +1014,21 @@ function syncChrome(root: Element, combat: CombatState): void {
     potionBtn.title = meta ? meta.text : 'No potion';
     potionBtn.textContent = meta ? `${meta.emoji} ${meta.name}` : 'No potion';
   }
-  const piles = root.querySelectorAll<HTMLButtonElement>('.pile');
-  const counts = [combat.draw.length, combat.discard.length, combat.exhaustPile.length];
-  const labels = ['Draw', 'Discard', 'Exhaust'];
-  piles.forEach((pile, index) => {
-    if (labels[index]) pile.textContent = `${labels[index]} ${counts[index] ?? 0}`;
-  });
+  const pileMap: Array<[string, number]> = [
+    ['draw', combat.draw.length],
+    ['discard', combat.discard.length],
+    ['exhaust', combat.exhaustPile.length],
+  ];
+  for (const [pile, count] of pileMap) {
+    const el = root.querySelector<HTMLButtonElement>(`[data-pile="${pile}"]`);
+    if (el) el.textContent = `${pile[0]!.toUpperCase()}${pile.slice(1)} ${count}`;
+  }
   const end = root.querySelector<HTMLButtonElement>('[data-act="end-turn"]');
   if (end) end.disabled = !!combat.pending || combat.over;
   const log = root.querySelector('.log');
   if (log) {
     log.innerHTML = combat.log
-      .slice(0, 6)
+      .slice(0, 2)
       .map((line) => `<li class="${line.tone ?? 'neutral'}">${escapeHtml(line.text)}</li>`)
       .join('');
   }
@@ -1008,10 +1056,15 @@ function syncCombat(combat: CombatState): void {
     const kind = critterKindOf(you);
     you.classList.toggle('is-down', combat.player.hp <= 0);
     if (prev && combat.player.hp < prev.playerHp) {
+      const impactAt = cardPlayed ? 300 : 180;
       if (!kind) kick(you, 'fx-hurt', cardPlayed);
-      floatNum(you, `-${prev.playerHp - combat.player.hp}`, 'hurt', cardPlayed);
+      kick(you, 'fx-hit', cardPlayed);
+      floatNum(you, `-${prev.playerHp - combat.player.hp}`, 'hurt', cardPlayed, impactAt);
       const field = root.querySelector<HTMLElement>('.field');
-      if (field) kick(field, 'fx-shake', cardPlayed);
+      if (field) {
+        if (impactAt <= 0) kick(field, 'fx-shake', cardPlayed);
+        else window.setTimeout(() => kick(field, 'fx-shake', cardPlayed), impactAt);
+      }
     }
     if (prev && combat.player.block > prev.playerBlock) {
       kick(you, 'fx-block', cardPlayed);
@@ -1041,7 +1094,7 @@ function syncCombat(combat: CombatState): void {
         playCritterPose(you, 'brace', { kind });
       }
     }
-    paintPlate(you, combat.player.hp, combat.player.maxHp, statusChips(combat.player), heroName());
+    paintPlate(you, combat.player.hp, combat.player.maxHp, combat.player, heroName());
   }
   const foes = root.querySelector('.foes');
   if (foes) {
@@ -1066,8 +1119,10 @@ function syncCombat(combat: CombatState): void {
         const died = enemy.hp <= 0 && before.hp > 0;
         const windup = (cardPlayed ? 280 : 0) + index * 150;
         if (enemy.hp < before.hp) {
+          const impactAt = (cardPlayed ? 280 : 0) + 220;
           if (!kind) kick(node, 'fx-hurt', cardPlayed);
-          floatNum(node, `-${before.hp - enemy.hp}`, 'hurt', cardPlayed);
+          kick(node, 'fx-hit', cardPlayed);
+          floatNum(node, `-${before.hp - enemy.hp}`, 'hurt', cardPlayed, impactAt);
         }
         if (kind && died) playCritterPose(node, 'faint', { kind, delay: windup });
         else if (kind && action === 'attack') {
@@ -1169,18 +1224,25 @@ function struckEnemy(root: Element, combat: CombatState, fresh: { text: string }
 function renderCombat(combat: CombatState): string {
   const prompt = promptText(combat);
   const pending = combat.pending;
-  const playerPct = Math.max(0, Math.min(100, Math.round((combat.player.hp / combat.player.maxHp) * 100)));
+  const targeting = pending?.type === 'target' || pending?.type === 'potion';
   const enemies = combat.enemies.map((enemy) => fighterEnemy(enemy, combat, 'fx-enter')).join('');
   const foeCount = Math.min(3, Math.max(1, combat.enemies.length));
+  const handCount = Math.max(1, combat.hand.length);
 
   const hand = combat.hand
-    .map((card) => {
+    .map((card, index) => {
       if (pending?.type === 'exhaust') {
-        return playCardFace(card, { act: 'exhaust', selected: false, disabled: false });
+        return playCardFace(card, { act: 'exhaust', selected: false, disabled: false, index, total: handCount });
       }
       const selected = pending?.type === 'target' && pending.cardUid === card.uid;
       const playable = cardPlayable(combat, card);
-      return playCardFace(card, { act: 'play', selected, disabled: !playable && !selected });
+      return playCardFace(card, {
+        act: 'play',
+        selected,
+        disabled: !playable && !selected,
+        index,
+        total: handCount,
+      });
     })
     .join('');
 
@@ -1189,31 +1251,24 @@ function renderCombat(combat: CombatState): string {
 
   return `
     <section class="combat" data-live="1" aria-label="Combat">
-      <div class="field" style="background-image:url('${fieldUrl}')">
+      <div class="field${targeting ? ' is-targeting' : ''}" style="background-image:url('${fieldUrl}')">
+        <p class="combat-prompt" ${prompt ? '' : 'hidden'}>${escapeHtml(prompt)}</p>
+        <button class="pile field-pile pile-draw" type="button" data-act="show-pile" data-pile="draw">Draw ${combat.draw.length}</button>
+        <button class="pile field-pile pile-discard" type="button" data-act="show-pile" data-pile="discard">Discard ${combat.discard.length}</button>
+        <button class="pile field-pile pile-exhaust" type="button" data-act="show-pile" data-pile="exhaust">Exhaust ${combat.exhaustPile.length}</button>
         <div class="lane">
           <div class="fighter fighter-you fx-enter ${combat.player.hp <= 0 ? 'is-down' : ''}" data-who="you">
             ${critterHtml(critterForHero(getState().character), { down: combat.player.hp <= 0 })}
-            <div class="plate">
-              <div class="plate-name">${escapeHtml(heroName())}</div>
-              <div class="hpnum">${combat.player.hp}/${combat.player.maxHp}</div>
-              <div class="hpbar you"><span style="width:${playerPct}%"></span></div>
-              <div class="chips">${statusChips(combat.player)}</div>
-            </div>
+            ${plateHtml(heroName(), combat.player.hp, combat.player.maxHp, combat.player, true)}
           </div>
           <div class="foes foes-${foeCount}">${enemies}</div>
         </div>
       </div>
-      <p class="combat-prompt" ${prompt ? '' : 'hidden'}>${escapeHtml(prompt)}</p>
-      <div class="you-bar">
+      <div class="combat-dock">
         <div class="energy" aria-label="Energy">${combat.player.energy}<span>/${combat.player.maxEnergy}</span></div>
         <button class="btn small ${potionMeta ? '' : 'secondary'}" type="button" data-act="potion" ${potionMeta && !pending ? '' : 'disabled'} title="${potionMeta ? escapeHtml(potionMeta.text) : 'No potion'}">
           ${potionMeta ? `${potionMeta.emoji} ${escapeHtml(potionMeta.name)}` : 'No potion'}
         </button>
-      </div>
-      <div class="pile-row">
-        <button class="pile" type="button" data-act="show-pile" data-pile="draw">Draw ${combat.draw.length}</button>
-        <button class="pile" type="button" data-act="show-pile" data-pile="discard">Discard ${combat.discard.length}</button>
-        <button class="pile" type="button" data-act="show-pile" data-pile="exhaust">Exhaust ${combat.exhaustPile.length}</button>
         <button class="btn end-turn" type="button" data-act="end-turn" ${pending || combat.over ? 'disabled' : ''}>End turn</button>
       </div>
       <div class="combat-hand">${hand || '<p class="empty-hand">Hand empty</p>'}</div>
@@ -1222,30 +1277,48 @@ function renderCombat(combat: CombatState): string {
   `;
 }
 
-function playCardFace(card: CardInstance, opts: { act: string; selected: boolean; disabled: boolean }): string {
+function playCardFace(
+  card: CardInstance,
+  opts: { act: string; selected: boolean; disabled: boolean; index?: number; total?: number },
+): string {
   return cardFace(card, {
     act: opts.act,
     id: card.uid,
     selected: opts.selected,
     disabled: opts.disabled,
+    index: opts.index,
+    total: opts.total,
     extra: '',
   });
 }
 
 function cardFace(
   card: CardInstance,
-  opts: { act?: string; id?: string; index?: number; selected?: boolean; disabled?: boolean; extra?: string },
+  opts: {
+    act?: string;
+    id?: string;
+    index?: number;
+    total?: number;
+    selected?: boolean;
+    disabled?: boolean;
+    extra?: string;
+  },
 ): string {
   const def = getCard(card.defId);
   if (!def) return '';
   const cost = cardEnergy(card);
   const tag = opts.act ? 'button' : 'article';
+  const fan =
+    opts.index != null && opts.total != null && opts.total > 0
+      ? `style="--fan-i:${opts.index};--fan-n:${opts.total}"`
+      : '';
   const attrs = [
     opts.act ? `data-act="${opts.act}"` : '',
     opts.id ? `data-id="${escapeHtml(opts.id)}"` : '',
     opts.index != null ? `data-index="${opts.index}"` : '',
     opts.disabled ? 'disabled' : '',
     tag === 'button' ? 'type="button"' : '',
+    fan,
   ]
     .filter(Boolean)
     .join(' ');
@@ -1261,7 +1334,7 @@ function cardFace(
   return `
     <${tag} class="${cls}" ${attrs}>
       <span class="pcard-cost">${cost}</span>
-      <span class="pcard-emoji">${def.emoji}</span>
+      <span class="pcard-art" aria-hidden="true"><span class="pcard-emoji">${def.emoji}</span></span>
       <span class="pcard-name">${escapeHtml(cardName(card))}</span>
       <span class="pcard-type">${typeLabel(def.type)}</span>
       <span class="pcard-text">${escapeHtml(cardText(card))}</span>
@@ -1493,9 +1566,12 @@ function renderLog(lines: { text: string; tone?: string }[]): string {
   `;
 }
 
-function statusChips(body: { block: number; strength: number; dexterity: number; weak: number; vulnerable: number; poison: number }): string {
+function statusChips(
+  body: { block: number; strength: number; dexterity: number; weak: number; vulnerable: number; poison: number },
+  skipBlock = false,
+): string {
   const bits: string[] = [];
-  if (body.block > 0) bits.push(`🛡️ ${body.block}`);
+  if (!skipBlock && body.block > 0) bits.push(`🛡️ ${body.block}`);
   if (body.strength) bits.push(`💪 ${body.strength}`);
   if (body.dexterity) bits.push(`Dex ${body.dexterity}`);
   if (body.weak) bits.push(`Weak ${body.weak}`);

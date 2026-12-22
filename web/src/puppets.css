@@ -14,7 +14,7 @@
   pointer-events: none;
   animation: none;
   transform: scaleX(var(--face));
-  filter: drop-shadow(0 10px 6px rgba(40, 28, 10, 0.28));
+  filter: drop-shadow(0 4px 3px rgba(40, 28, 10, 0.2));
 }
 
 .sprite.face-flip {
@@ -59,6 +59,10 @@
 .fighter.is-down .sprite.puppet {
   animation: none;
   transform: scaleX(var(--face));
+}
+
+.fighter.fx-hit .sprite.puppet {
+  animation: hit-react-cut 0.38s ease;
 }
 
 .fighter.is-down .sprite.puppet {
@@ -116,10 +120,10 @@
 
 .puppet .shadow {
   position: absolute;
-  top: 192px;
-  height: 16px;
+  top: 196px;
+  height: 14px;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(48, 32, 12, 0.38), transparent 70%);
+  background: radial-gradient(ellipse, rgba(28, 16, 6, 0.48), transparent 68%);
 }
 
 .puppet .dust {
@@ -571,12 +575,19 @@
 }
 
 .vox {
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
-  border: 2px solid rgba(244, 232, 204, 0.95);
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 3px solid rgba(255, 246, 220, 0.98);
   border-radius: 50%;
-  animation: vox-out 0.48s ease forwards;
+  box-shadow: 0 0 0 3px rgba(232, 165, 75, 0.28);
+  animation: vox-out 0.6s ease forwards;
+}
+
+.vox-bark {
+  border-width: 4px;
+  border-color: rgba(255, 236, 190, 1);
+  box-shadow: 0 0 0 3px rgba(232, 145, 55, 0.35), 0 0 16px rgba(255, 190, 90, 0.35);
 }
 
 .vox-howl {
@@ -594,23 +605,86 @@
 }
 
 .claw-flash {
-  width: 44px;
-  height: 36px;
-  margin: -18px 0 0 -22px;
+  width: 64px;
+  height: 52px;
+  margin: -26px 0 0 -32px;
+  animation: claw-burst 0.42s ease forwards;
 }
 
 .claw-flash svg {
-  width: 44px;
-  height: 36px;
+  width: 64px;
+  height: 52px;
   overflow: visible;
 }
 
 .claw-flash path {
   fill: none;
-  stroke: #fff8f2;
-  stroke-width: 2.4;
+  stroke: rgba(255, 248, 242, 0.85);
+  stroke-width: 2.2;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 2px rgba(80, 40, 20, 0.45));
+  filter: drop-shadow(0 0 3px rgba(80, 40, 20, 0.4));
+}
+
+@keyframes claw-burst {
+  0% { opacity: 0; transform: scale(0.7); }
+  35% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+.hit-spark {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7e8 0%, #f0b35a 42%, transparent 70%);
+  box-shadow: 0 0 12px rgba(240, 179, 90, 0.55);
+  animation: spark-pop 0.34s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes spark-pop {
+  0% { opacity: 0; transform: scale(0.4); }
+  40% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+.cut .dust {
+  position: absolute;
+  width: 34px;
+  height: 12px;
+  margin-left: -17px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(90, 70, 40, 0.42), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cut .claws {
+  position: absolute;
+  left: 58%;
+  top: 48%;
+  width: 36px;
+  height: 24px;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 42%, rgba(255, 248, 242, 0.75) 44%, transparent 47%),
+    linear-gradient(125deg, transparent 50%, rgba(255, 248, 242, 0.7) 52%, transparent 55%),
+    linear-gradient(135deg, transparent 58%, rgba(255, 248, 242, 0.65) 60%, transparent 63%);
+  filter: drop-shadow(0 0 2px rgba(80, 40, 20, 0.35));
+}
+
+.cut.pose-bite .dust,
+.cut.pose-pounce .dust,
+.cut.pose-scratch .dust,
+.cut.pose-swipe .dust {
+  animation: dust-puff 0.55s ease;
+}
+
+.cut.pose-scratch .claws,
+.cut.pose-swipe .claws,
+.cut.pose-pounce .claws {
+  animation: claw-flash 0.48s ease;
 }
 
 @keyframes breathe {
@@ -1180,9 +1254,7 @@
 }
 
 .fighter .cut.sprite.puppet {
-  height: calc(100cqw * 520 / 400 + 0.45rem);
-  -webkit-mask-image: radial-gradient(ellipse 78% 86% at 50% 40%, #000 68%, rgba(0, 0, 0, 0.88) 78%, transparent 94%);
-  mask-image: radial-gradient(ellipse 78% 86% at 50% 40%, #000 68%, rgba(0, 0, 0, 0.88) 78%, transparent 94%);
+  height: calc(100cqw * 520 / 400 + 0.2rem);
 }
 
 .cast-puppet .cut.puppet {
@@ -1205,8 +1277,10 @@
 }
 
 .fighter .cut .stage {
-  bottom: 0.4rem;
+  bottom: -0.05rem;
   transform: scale(calc(100cqw / 400px));
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 5.5%, #000 100%);
+  mask-image: linear-gradient(to top, transparent 0%, #000 5.5%, #000 100%);
 }
 
 .cut.is-young .stage,
@@ -1298,6 +1372,7 @@
 .cut.is-guard .j-head,
 .cut.is-guard .j-neck { animation: cut-guard-head 0.8s ease-in-out infinite; }
 
+.cut.pose-bark .j-rig { animation: cut-bark-chest 0.72s ease; }
 .cut.pose-bark .j-head { animation: cut-bark-head 0.72s ease; }
 .cut.pose-bark .j-jaw { animation: cut-bark-jaw 0.72s ease; }
 .cut.pose-bark .j-tail { animation: cut-wag 0.16s ease-in-out 4; }
@@ -1425,18 +1500,26 @@
   50% { transform: rotate(calc(var(--nose) * 9deg)); }
 }
 
+@keyframes cut-bark-chest {
+  0%, 100% { transform: none; }
+  16% { transform: translate(calc(var(--nose) * -4px), 3px) scale(1.02, 0.96); }
+  34% { transform: translate(calc(var(--nose) * 6px), -4px) scale(0.98, 1.04); }
+  52% { transform: translate(calc(var(--nose) * -3px), 2px) scale(1.015, 0.97); }
+  70% { transform: translate(calc(var(--nose) * 4px), -2px) scale(0.99, 1.02); }
+}
+
 @keyframes cut-bark-head {
   0%, 100% { transform: rotate(0deg); }
-  18% { transform: rotate(calc(var(--nose) * -22deg)); }
-  36% { transform: rotate(calc(var(--nose) * 8deg)); }
-  58% { transform: rotate(calc(var(--nose) * -20deg)); }
-  76% { transform: rotate(calc(var(--nose) * 6deg)); }
+  16% { transform: rotate(calc(var(--nose) * -32deg)); }
+  34% { transform: rotate(calc(var(--nose) * 12deg)); }
+  52% { transform: rotate(calc(var(--nose) * -28deg)); }
+  70% { transform: rotate(calc(var(--nose) * 10deg)); }
 }
 
 @keyframes cut-bark-jaw {
   0%, 100% { transform: rotate(0deg); }
-  18%, 58% { transform: rotate(calc(var(--nose) * 34deg)); }
-  36%, 76% { transform: rotate(0deg); }
+  16%, 52% { transform: rotate(calc(var(--nose) * 42deg)); }
+  34%, 70% { transform: rotate(0deg); }
 }
 
 @keyframes cut-bite-head {
@@ -1457,8 +1540,9 @@
 
 @keyframes cut-lunge {
   0%, 100% { transform: none; }
-  28% { transform: translate(calc(var(--nose) * -8px), 5px) rotate(calc(var(--nose) * -3deg)); }
-  58% { transform: translate(calc(var(--nose) * 22px), -4px) rotate(calc(var(--nose) * 2deg)); }
+  16% { transform: translate(calc(var(--nose) * -18px), 10px) rotate(calc(var(--nose) * -6deg)) scale(0.96); }
+  46% { transform: translate(calc(var(--nose) * 52px), -14px) rotate(calc(var(--nose) * 5deg)) scale(1.06); }
+  70% { transform: translate(calc(var(--nose) * 16px), -3px) rotate(calc(var(--nose) * 1deg)); }
 }
 
 @keyframes cut-howl-head {
@@ -1548,8 +1632,9 @@
 
 @keyframes cut-hurt {
   0%, 100% { transform: none; }
-  30% { transform: translate(calc(var(--nose) * -8px), 0) rotate(calc(var(--nose) * 3deg)); }
-  60% { transform: translate(calc(var(--nose) * 4px), 0); }
+  22% { transform: translate(calc(var(--nose) * -14px), 2px) rotate(calc(var(--nose) * 5deg)); }
+  48% { transform: translate(calc(var(--nose) * 8px), -1px) rotate(calc(var(--nose) * -2deg)); }
+  72% { transform: translate(calc(var(--nose) * -4px), 0); }
 }
 
 @keyframes cut-bug-rush {
