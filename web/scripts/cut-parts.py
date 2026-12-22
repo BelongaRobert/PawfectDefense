@@ -8,7 +8,6 @@ when the part rotates. At rest the layers stack back into the painting.
 from __future__ import annotations
 
 import os
-import statistics
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src', 'assets', 'combat'))
@@ -417,69 +416,9 @@ def build(name: str, src: Image.Image) -> dict[str, Image.Image]:
     for part, layer in list(layers.items()):
         if part in ('hind', 'fore', 'foot'):
             layers[part] = strip_limb_paper(layer, min_y=448)
-            layers[part] = sculpt_paw_column(layers[part])
-            layers[part] = recolor_sock_tips(layers[part])
         elif part == 'body':
             layers[part] = strip_limb_paper(layer, min_y=448)
     return layers
-
-
-def sculpt_paw_column(
-    layer: Image.Image,
-    ankle_y: int = 380,
-    half: int = 11,
-    start_y: int = 385,
-) -> Image.Image:
-    """Below the ankle, keep a narrow paw column and drop side cream slabs.
-
-    Painted white socks share cream tones with the paper platter; rembg cannot
-    separate them. Narrowing the silhouette under the ankle removes the
-    rectangular pedestal while keeping a grounded toe contact.
-    """
-    im = layer.copy()
-    w, h = im.size
-    pix = im.load()
-    xs: list[int] = []
-    for y in range(max(0, ankle_y - 15), min(h, ankle_y + 5)):
-        for x in range(w):
-            if pix[x, y][3] > 50:
-                xs.append(x)
-    if not xs:
-        return im
-    axis = int(statistics.median(xs))
-    for y in range(start_y, h):
-        t = half + (2 if y > start_y + 15 else 0)
-        for x in range(w):
-            r, g, b, a = pix[x, y]
-            if a < 12:
-                continue
-            if abs(x - axis) <= t:
-                continue
-            pix[x, y] = (r, g, b, 0)
-    return im
-
-
-def recolor_sock_tips(layer: Image.Image, y0: int = 400) -> Image.Image:
-    """Warm cream sock paint reads as paper; shift tips toward cooler white fur."""
-    im = layer.copy()
-    w, h = im.size
-    pix = im.load()
-    for y in range(y0, h):
-        for x in range(w):
-            r, g, b, a = pix[x, y]
-            if a < 20:
-                continue
-            avg = (r + g + b) / 3.0
-            sat = max(r, g, b) - min(r, g, b)
-            if sat > 55 or avg < 150:
-                continue
-            nr = min(255, int(r * 0.35 + 236 * 0.65))
-            ng = min(255, int(g * 0.35 + 232 * 0.65))
-            nb = min(255, int(b * 0.25 + 228 * 0.75))
-            if y >= 448:
-                nr, ng, nb = int(nr * 0.82), int(ng * 0.82), int(nb * 0.82)
-            pix[x, y] = (nr, ng, nb, a)
-    return im
 
 
 def paste_rot(base: Image.Image, layer: Image.Image, pivot: tuple[int, int], angle: float) -> None:
@@ -516,6 +455,23 @@ def preview(name: str, src: Image.Image, layers: dict[str, Image.Image]) -> Imag
     return sheet
 
 
+def save_sprite(im: Image.Image, path: str) -> None:
+    """Write a lossy VP8X WebP Safari can decode.
+
+    Pillow `lossless=True` emits VP8L. iPad Safari then drops the body layer
+    and leaves only limb fragments. Zero RGB under fully transparent pixels.
+    """
+    rgba = im.convert('RGBA')
+    pix = rgba.load()
+    w, h = rgba.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = pix[x, y]
+            if a == 0:
+                pix[x, y] = (0, 0, 0, 0)
+    rgba.save(path, 'WEBP', quality=82, method=6, lossless=False, exact=False)
+
+
 def main() -> None:
     os.makedirs(OUT, exist_ok=True)
     os.makedirs('/tmp/cut-preview', exist_ok=True)
@@ -523,7 +479,7 @@ def main() -> None:
         src = Image.open(os.path.join(ROOT, f'{name}.webp')).convert('RGBA')
         layers = build(name, src)
         for part, im in layers.items():
-            im.save(os.path.join(OUT, f'{name}-{part}.webp'), 'WEBP', quality=82, method=6)
+            save_sprite(im, os.path.join(OUT, f'{name}-{part}.webp'))
         preview(name, src, layers).save(f'/tmp/cut-preview/{name}.png')
         print(name, ', '.join(f'{p} {os.path.getsize(os.path.join(OUT, f"{name}-{p}.webp"))//1024}kb' for p in layers))
 
