@@ -1,0 +1,331 @@
+/* Looping CC0 sprite sheets. One whole drawing per frame, no cut-up joints. */
+
+.sprite.critter {
+  --face: 1;
+  position: relative;
+  display: block;
+  overflow: visible;
+  background: transparent;
+}
+
+.fighter .sprite.critter {
+  animation: none;
+  filter: drop-shadow(0 3px 2px rgba(20, 10, 4, 0.35));
+}
+
+.critter-art {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: calc(var(--cols, 12) * 100%) calc(var(--rows, 1) * 100%);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+.critter .muzzle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  pointer-events: none;
+}
+
+.critter.is-young .critter-art {
+  inset: 12% 8% 0;
+}
+
+.critter.is-alpha .critter-art {
+  inset: -6% -4% 0;
+}
+
+.critter.is-night .critter-art {
+  filter: brightness(0.62) saturate(0.7) hue-rotate(200deg);
+}
+
+.fighter:has(.critter) .plate {
+  margin-top: 0.35rem;
+}
+
+.fighter:has(.critter)::after {
+  bottom: 3.05rem;
+  left: 22%;
+  right: 22%;
+  height: 0.72rem;
+}
+
+.fighter:has(.critter) .intent-bubble {
+  bottom: calc(100% - 0.2rem);
+}
+
+/* Combat beats. The sheet keeps looping; the whole body leans, hops, or drops. */
+.critter.pose-bark,
+.critter.pose-howl,
+.critter.pose-hiss,
+.critter.pose-honk,
+.critter.pose-chatter {
+  animation: sprite-call 0.7s ease;
+}
+
+.critter.pose-bite,
+.critter.pose-scratch,
+.critter.pose-swipe,
+.critter.pose-peck,
+.critter.pose-buzz {
+  animation: sprite-lunge 0.52s ease;
+}
+
+.critter.pose-pounce {
+  animation: sprite-pounce 0.68s ease;
+}
+
+.critter.pose-hairball {
+  animation: sprite-retch 0.9s ease;
+}
+
+.critter.pose-brace,
+.critter.pose-bow,
+.critter.pose-lick,
+.critter.pose-shake {
+  animation: sprite-brace 0.62s ease;
+}
+
+.critter.pose-hurt {
+  animation: sprite-hurt 0.42s ease;
+}
+
+.critter.pose-faint,
+.fighter.is-down .critter {
+  animation: none;
+}
+
+.critter.pose-faint .critter-art,
+.fighter.is-down .critter-art {
+  filter: grayscale(0.7);
+  transform: translateY(8%) rotate(-10deg);
+  transform-origin: 50% 100%;
+}
+
+.critter.is-stalk {
+  transform: scaleX(var(--face)) translateY(-2px);
+}
+
+.critter.is-guard .critter-art {
+  transform: translateY(3%);
+}
+
+@keyframes sprite-call {
+  0%, 100% { transform: scaleX(var(--face)) translateY(0); }
+  35% { transform: scaleX(var(--face)) translateY(-7px); }
+}
+
+@keyframes sprite-lunge {
+  0%, 100% { transform: scaleX(var(--face)) translateX(0); }
+  40% { transform: scaleX(var(--face)) translateX(14px); }
+}
+
+@keyframes sprite-pounce {
+  0%, 100% { transform: scaleX(var(--face)) translate(0, 0); }
+  45% { transform: scaleX(var(--face)) translate(18px, -10px); }
+}
+
+@keyframes sprite-retch {
+  0%, 100% { transform: scaleX(var(--face)) translateY(0); }
+  40% { transform: scaleX(var(--face)) translateY(4px) scale(1.04, 0.94); }
+}
+
+@keyframes sprite-brace {
+  0%, 100% { transform: scaleX(var(--face)) translateY(0); }
+  40% { transform: scaleX(var(--face)) translateY(5px) scale(1.03, 0.96); }
+}
+
+@keyframes sprite-hurt {
+  0%, 100% { transform: scaleX(var(--face)) translateX(0); }
+  35% { transform: scaleX(var(--face)) translateX(-10px); }
+}
+
+/* style.css animates .sprite on hits. Keep those beats on the looping bodies. */
+.fighter.fx-hurt .sprite.critter { animation: hurt 0.45s ease; }
+.fighter.fx-lunge .sprite.critter { animation: lunge 0.42s ease; }
+.fighter-you.fx-act .sprite.critter { animation: hop 0.38s ease; }
+.fighter.fx-enter .sprite.critter { animation: rise-in 0.5s cubic-bezier(0.2, 1, 0.3, 1); }
+.fighter.fx-faint .sprite.critter { animation: faint 0.55s ease forwards; }
+.fighter.fx-hit .sprite.critter { animation: hit-react 0.38s ease; }
+.fighter.is-down .sprite.critter {
+  animation: none;
+  opacity: 0.55;
+  filter: grayscale(0.85) drop-shadow(0 6px 4px rgba(40, 28, 10, 0.25));
+  transform: translateY(10px) rotate(-8deg) scaleX(var(--face));
+}
+
+.cast-puppet {
+  position: relative;
+  width: 100%;
+  height: 9.2rem;
+  margin: 0 0 0.25rem;
+}
+
+.cast-puppet::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 78%;
+  height: 28%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(20, 40, 28, 0.28), transparent 70%);
+  pointer-events: none;
+}
+
+.cast-puppet .critter {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0.2rem;
+  height: 8.4rem;
+}
+
+/* Projectiles and calls. */
+.lob-hairball,
+.lob-splat,
+.vox,
+.claw-flash {
+  position: fixed;
+  z-index: 28;
+  pointer-events: none;
+}
+
+.lob-hairball {
+  width: 18px;
+  height: 16px;
+  margin: -8px 0 0 -9px;
+  border-radius: 58% 46% 52% 48%;
+  background:
+    radial-gradient(circle at 32% 30%, #fff4e4, transparent 36%),
+    radial-gradient(circle at 62% 58%, #e7c7a4, #b48a68 72%);
+  box-shadow: 0 2px 0 rgba(90, 58, 40, 0.22);
+  animation: lob 0.48s cubic-bezier(0.2, 0.55, 0.3, 1) forwards;
+}
+
+.lob-splat {
+  width: 22px;
+  height: 10px;
+  margin: -4px 0 0 -11px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #5c4638, rgba(92, 70, 56, 0) 70%);
+  animation: splat 0.35s ease forwards;
+}
+
+.vox {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 3px solid rgba(255, 246, 220, 0.98);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(232, 165, 75, 0.28);
+  animation: vox-out 0.6s ease forwards;
+}
+
+.vox-bark {
+  border-width: 4px;
+  border-color: rgba(255, 236, 190, 1);
+  box-shadow: 0 0 0 3px rgba(232, 145, 55, 0.35), 0 0 16px rgba(255, 190, 90, 0.35);
+}
+
+.vox-howl {
+  border-color: rgba(226, 214, 255, 0.9);
+}
+
+.vox-honk {
+  border-color: rgba(255, 196, 120, 0.95);
+  border-radius: 40%;
+}
+
+.vox-hiss {
+  border-style: dashed;
+  border-color: rgba(220, 230, 220, 0.8);
+}
+
+.claw-flash {
+  width: 64px;
+  height: 52px;
+  margin: -26px 0 0 -32px;
+  animation: claw-burst 0.42s ease forwards;
+}
+
+.claw-flash svg {
+  width: 64px;
+  height: 52px;
+  overflow: visible;
+}
+
+.claw-flash path {
+  fill: none;
+  stroke: rgba(255, 248, 242, 0.85);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(80, 40, 20, 0.4));
+}
+
+.hit-spark {
+  position: fixed;
+  z-index: 28;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7e8 0%, #f0b35a 42%, transparent 70%);
+  box-shadow: 0 0 12px rgba(240, 179, 90, 0.55);
+  animation: spark-pop 0.34s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes claw-burst {
+  0% { opacity: 0; transform: scale(0.7); }
+  35% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+@keyframes spark-pop {
+  0% { opacity: 0; transform: scale(0.4); }
+  40% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+@keyframes lob {
+  0% { transform: translate(0, 0) scale(0.45) rotate(0deg); opacity: 0; }
+  16% { opacity: 1; transform: translate(calc(var(--dx) * 0.08), calc(var(--dy) * 0.02)) scale(1) rotate(30deg); }
+  55% { opacity: 1; transform: translate(calc(var(--dx) * 0.55), calc(var(--dy) * 0.32 - 32px)) scale(1.05) rotate(160deg); }
+  100% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(0.9) rotate(280deg); }
+}
+
+@keyframes splat {
+  0% { opacity: 0.9; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes vox-out {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  30% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fighter .sprite.critter,
+  .fighter.fx-hurt .sprite.critter,
+  .fighter.fx-lunge .sprite.critter,
+  .fighter-you.fx-act .sprite.critter,
+  .fighter.fx-enter .sprite.critter,
+  .fighter.fx-hit .sprite.critter,
+  .critter.pose-bark,
+  .critter.pose-bite,
+  .critter.pose-pounce,
+  .lob-hairball,
+  .lob-splat,
+  .vox,
+  .claw-flash,
+  .hit-spark {
+    animation: none !important;
+  }
+}
