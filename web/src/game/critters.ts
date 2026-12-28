@@ -43,11 +43,11 @@ const SHEETS = {
   goose: { src: gooseSheet, frames: 60, cols: 12, rows: 5, muzzle: [0.8, 0.42] },
   coyote: { src: coyoteSheet, frames: 48, cols: 12, rows: 4, muzzle: [0.8, 0.32] },
   fleas: { src: fleasSheet, frames: 16, cols: 12, rows: 2, muzzle: [0.62, 0.42] },
-  van: { src: vanSheet, frames: 66, cols: 12, rows: 6, muzzle: [0.82, 0.48] },
+  van: { src: vanSheet, frames: 1, cols: 1, rows: 1, muzzle: [0.82, 0.48] },
   truck: { src: truckSheet, frames: 10, cols: 10, rows: 1, muzzle: [0.86, 0.46] },
   officer: { src: officerSheet, frames: 48, cols: 12, rows: 4, muzzle: [0.62, 0.28] },
   warden: { src: wardenSheet, frames: 48, cols: 12, rows: 4, muzzle: [0.62, 0.28] },
-  pound: { src: poundSheet, frames: 66, cols: 12, rows: 6, muzzle: [0.7, 0.42] },
+  pound: { src: poundSheet, frames: 1, cols: 1, rows: 1, muzzle: [0.7, 0.42] },
 } as const satisfies Record<string, Sheet>;
 
 type SheetId = keyof typeof SHEETS;

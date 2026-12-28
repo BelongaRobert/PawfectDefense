@@ -44,6 +44,16 @@
   filter: brightness(0.62) saturate(0.7) hue-rotate(200deg);
 }
 
+/* Van and pound sheets are a door cycle. Hold the closed frame and bob instead. */
+.critter-prop .critter-art {
+  animation: prop-idle 1.6s ease-in-out infinite;
+}
+
+@keyframes prop-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
 .fighter:has(.critter) .plate {
   margin-top: 0.35rem;
 }
@@ -56,7 +66,7 @@
 }
 
 .fighter:has(.critter) .intent-bubble {
-  bottom: calc(100% - 0.2rem);
+  top: -2.45rem;
 }
 
 /* Combat beats. The sheet keeps looping; the whole body leans, hops, or drops. */
@@ -321,6 +331,7 @@
   .critter.pose-bark,
   .critter.pose-bite,
   .critter.pose-pounce,
+  .critter-prop .critter-art,
   .lob-hairball,
   .lob-splat,
   .vox,
