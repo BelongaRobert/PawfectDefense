@@ -26,6 +26,8 @@ See [`web/MOBILE.md`](./web/MOBILE.md) for Capacitor / TestFlight.
 ### A fight
 Both leads start with 3 energy and a draw of 5. Pack Lead has 72 HP. Barn Cat has 58. Block stops damage and lasts through the enemy turn. Weak is 0.75 and Vulnerable is 1.5, applied per hit and floored. Poison ignores block, then drops by 1. Enemies show the attack, including their Strength, before they take it.
 
+Combat fighters are looping CC0 pixel animations from [Pixel Grove](https://github.com/goemon-labs/pixel-grove) by Goemon, packed as PNG sheets. The art is free for any use.
+
 Pack Lead's starter deck is 5 Nip, 4 Brace, and 1 Bark. Barn Cat's is 5 Scratch, 4 Perch, and 1 Pounce. Both start with Warm Kennel, which heals 6 after a win. Each lead drafts only their own cards, plus a few shared unlocks.
 
 Win the City Pound at the end of act 3. At 0 HP the run is over.

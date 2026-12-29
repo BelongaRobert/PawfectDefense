@@ -55,8 +55,8 @@ function soundFor(pose: string, kind: CritterKind): AnimalSound | null {
   }
 }
 
-function muzzlePoint(puppet: HTMLElement): { x: number; y: number } | null {
-  const mouth = puppet.querySelector('.muzzle');
+function muzzlePoint(critter: HTMLElement): { x: number; y: number } | null {
+  const mouth = critter.querySelector('.muzzle');
   if (!mouth) return null;
   const rect = mouth.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0 && rect.left === 0 && rect.top === 0) return null;
@@ -70,8 +70,8 @@ function targetPoint(target: HTMLElement | null): { x: number; y: number } | nul
   return { x: rect.left + rect.width * 0.55, y: rect.top + rect.height * 0.38 };
 }
 
-function facing(puppet: HTMLElement): number {
-  return puppet.classList.contains('face-flip') ? -1 : 1;
+function facing(critter: HTMLElement): number {
+  return critter.classList.contains('face-flip') ? -1 : 1;
 }
 
 function spawn(el: HTMLElement, life: number): void {
@@ -128,10 +128,10 @@ function slash(at: { x: number; y: number }): void {
   spawn(spark, 360);
 }
 
-function effects(puppet: HTMLElement, pose: string, target: HTMLElement | null): void {
-  const from = muzzlePoint(puppet);
+function effects(critter: HTMLElement, pose: string, target: HTMLElement | null): void {
+  const from = muzzlePoint(critter);
   const to = targetPoint(target);
-  const dir = facing(puppet);
+  const dir = facing(critter);
   if (!from) return;
   if (pose === 'hairball') {
     const land = to ?? { x: from.x + dir * 140, y: from.y + 36 };
@@ -163,33 +163,33 @@ function effects(puppet: HTMLElement, pose: string, target: HTMLElement | null):
   }
 }
 
-/** Play a one-shot joint pose, plus the bark, hairball, or slash that goes with it. */
+/** Play a one-shot body pose, plus the bark, hairball, or slash that goes with it. */
 export function playCritterPose(
   fighter: HTMLElement,
   pose: string,
   opts: { kind: CritterKind; target?: HTMLElement | null; delay?: number },
 ): void {
-  const puppet = fighter.querySelector<HTMLElement>('.puppet');
-  if (!puppet || reduced()) return;
+  const critter = fighter.querySelector<HTMLElement>('.critter');
+  if (!critter || reduced()) return;
   const delay = opts.delay ?? 0;
   if (pose === 'faint') {
-    puppet.classList.add('pose-faint');
+    critter.classList.add('pose-faint');
     return;
   }
   const sound = soundFor(pose, opts.kind);
   if (sound) playAnimalSound(sound, delay / 1000);
   window.setTimeout(() => {
-    const prev = timers.get(puppet);
+    const prev = timers.get(critter);
     if (prev) window.clearTimeout(prev);
-    for (const cls of [...puppet.classList]) {
-      if (cls.startsWith('pose-') && cls !== 'pose-faint') puppet.classList.remove(cls);
+    for (const cls of [...critter.classList]) {
+      if (cls.startsWith('pose-') && cls !== 'pose-faint') critter.classList.remove(cls);
     }
-    void puppet.offsetWidth;
-    puppet.classList.add(`pose-${pose}`);
+    void critter.offsetWidth;
+    critter.classList.add(`pose-${pose}`);
     timers.set(
-      puppet,
-      window.setTimeout(() => puppet.classList.remove(`pose-${pose}`), POSE_MS[pose] ?? 640),
+      critter,
+      window.setTimeout(() => critter.classList.remove(`pose-${pose}`), POSE_MS[pose] ?? 640),
     );
-    effects(puppet, pose, opts.target ?? null);
+    effects(critter, pose, opts.target ?? null);
   }, delay);
 }
