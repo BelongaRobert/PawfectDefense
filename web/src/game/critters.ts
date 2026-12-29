@@ -11,270 +11,193 @@ export {
   poseRepeatsPerHit,
 } from './critter-poses';
 
-import leadBody from '../assets/combat/parts/lead-body.webp';
-import leadTail from '../assets/combat/parts/lead-tail.webp';
-import leadHind from '../assets/combat/parts/lead-hind.webp';
-import leadFore from '../assets/combat/parts/lead-fore.webp';
-import leadHead from '../assets/combat/parts/lead-head.webp';
-import leadJaw from '../assets/combat/parts/lead-jaw.webp';
-import kitBody from '../assets/combat/parts/kit-body.webp';
-import kitTail from '../assets/combat/parts/kit-tail.webp';
-import kitHind from '../assets/combat/parts/kit-hind.webp';
-import kitFore from '../assets/combat/parts/kit-fore.webp';
-import kitHead from '../assets/combat/parts/kit-head.webp';
-import kitJaw from '../assets/combat/parts/kit-jaw.webp';
-import strayBody from '../assets/combat/parts/stray-body.webp';
-import strayTail from '../assets/combat/parts/stray-tail.webp';
-import strayHind from '../assets/combat/parts/stray-hind.webp';
-import strayFore from '../assets/combat/parts/stray-fore.webp';
-import strayHead from '../assets/combat/parts/stray-head.webp';
-import strayJaw from '../assets/combat/parts/stray-jaw.webp';
-import coyoteBody from '../assets/combat/parts/coyote-body.webp';
-import coyoteTail from '../assets/combat/parts/coyote-tail.webp';
-import coyoteHind from '../assets/combat/parts/coyote-hind.webp';
-import coyoteFore from '../assets/combat/parts/coyote-fore.webp';
-import coyoteHead from '../assets/combat/parts/coyote-head.webp';
-import coyoteJaw from '../assets/combat/parts/coyote-jaw.webp';
-import nightBody from '../assets/combat/parts/night-body.webp';
-import nightTail from '../assets/combat/parts/night-tail.webp';
-import nightHind from '../assets/combat/parts/night-hind.webp';
-import nightFore from '../assets/combat/parts/night-fore.webp';
-import nightHead from '../assets/combat/parts/night-head.webp';
-import nightJaw from '../assets/combat/parts/night-jaw.webp';
-import raccoonBody from '../assets/combat/parts/raccoon-body.webp';
-import raccoonTail from '../assets/combat/parts/raccoon-tail.webp';
-import raccoonFore from '../assets/combat/parts/raccoon-fore.webp';
-import raccoonHead from '../assets/combat/parts/raccoon-head.webp';
-import raccoonJaw from '../assets/combat/parts/raccoon-jaw.webp';
-import gooseBody from '../assets/combat/parts/goose-body.webp';
-import gooseWing from '../assets/combat/parts/goose-wing.webp';
-import gooseFoot from '../assets/combat/parts/goose-foot.webp';
-import gooseNeck from '../assets/combat/parts/goose-neck.webp';
-import gooseBeak from '../assets/combat/parts/goose-beak.webp';
-import fleasBody from '../assets/combat/parts/fleas-body.webp';
-import fleasBug1 from '../assets/combat/parts/fleas-bug1.webp';
-import fleasBug2 from '../assets/combat/parts/fleas-bug2.webp';
-import fleasBug3 from '../assets/combat/parts/fleas-bug3.webp';
-import fleasBug4 from '../assets/combat/parts/fleas-bug4.webp';
+import dogSheet from '../assets/combat/sprites/dog.png';
+import catSheet from '../assets/combat/sprites/cat.png';
+import calicoSheet from '../assets/combat/sprites/calico.png';
+import straySheet from '../assets/combat/sprites/stray.png';
+import raccoonSheet from '../assets/combat/sprites/raccoon.png';
+import gooseSheet from '../assets/combat/sprites/goose.png';
+import coyoteSheet from '../assets/combat/sprites/coyote.png';
+import fleasSheet from '../assets/combat/sprites/fleas.png';
+import vanSheet from '../assets/combat/sprites/van.png';
+import truckSheet from '../assets/combat/sprites/truck.png';
+import officerSheet from '../assets/combat/sprites/officer.png';
+import wardenSheet from '../assets/combat/sprites/warden.png';
+import poundSheet from '../assets/combat/sprites/pound.png';
 
-/** Painted portraits are 520px. Joints are pixel pivots on that square. */
-const STAGE = 520;
-
-interface Piece {
-  cls: string;
+interface Sheet {
   src: string;
-  pivot: [number, number];
-}
-
-interface Art {
-  facesRight: boolean;
-  young?: boolean;
-  alpha?: boolean;
+  frames: number;
+  cols: number;
+  rows: number;
+  /** Muzzle, as a fraction of the frame. Sheets face right. */
   muzzle: [number, number];
-  mouth?: [number, number];
-  parts: Piece[];
 }
 
-function quad(
-  body: string,
-  tail: string,
-  hind: string,
-  fore: string,
-  head: string,
-  jaw: string,
-  pivots: { tail: [number, number]; hind: [number, number]; fore: [number, number]; head: [number, number]; jaw: [number, number] },
-): Piece[] {
-  return [
-    { cls: 'j j-tail', src: tail, pivot: pivots.tail },
-    { cls: 'j j-body', src: body, pivot: [260, 320] },
-    { cls: 'j j-hind-near', src: hind, pivot: pivots.hind },
-    { cls: 'j j-fore-near', src: fore, pivot: pivots.fore },
-    { cls: 'j j-head', src: head, pivot: pivots.head },
-    { cls: 'j j-jaw', src: jaw, pivot: pivots.jaw },
-  ];
-}
+const SHEETS = {
+  dog: { src: dogSheet, frames: 48, cols: 12, rows: 4, muzzle: [0.78, 0.34] },
+  cat: { src: catSheet, frames: 64, cols: 12, rows: 6, muzzle: [0.76, 0.38] },
+  calico: { src: calicoSheet, frames: 144, cols: 12, rows: 12, muzzle: [0.76, 0.4] },
+  stray: { src: straySheet, frames: 48, cols: 12, rows: 4, muzzle: [0.78, 0.36] },
+  raccoon: { src: raccoonSheet, frames: 72, cols: 12, rows: 6, muzzle: [0.74, 0.4] },
+  goose: { src: gooseSheet, frames: 60, cols: 12, rows: 5, muzzle: [0.8, 0.42] },
+  coyote: { src: coyoteSheet, frames: 48, cols: 12, rows: 4, muzzle: [0.8, 0.32] },
+  fleas: { src: fleasSheet, frames: 16, cols: 12, rows: 2, muzzle: [0.62, 0.42] },
+  van: { src: vanSheet, frames: 1, cols: 1, rows: 1, muzzle: [0.82, 0.48] },
+  truck: { src: truckSheet, frames: 10, cols: 10, rows: 1, muzzle: [0.86, 0.46] },
+  officer: { src: officerSheet, frames: 48, cols: 12, rows: 4, muzzle: [0.62, 0.28] },
+  warden: { src: wardenSheet, frames: 48, cols: 12, rows: 4, muzzle: [0.62, 0.28] },
+  pound: { src: poundSheet, frames: 1, cols: 1, rows: 1, muzzle: [0.7, 0.42] },
+} as const satisfies Record<string, Sheet>;
 
-const ARTS: Record<string, Art> = {
-  lead: {
-    facesRight: true,
-    muzzle: [408, 142],
-    mouth: [360, 168],
-    parts: quad(leadBody, leadTail, leadHind, leadFore, leadHead, leadJaw, {
-      tail: [92, 324],
-      hind: [146, 372],
-      fore: [352, 360],
-      head: [268, 168],
-      jaw: [336, 160],
-    }),
-  },
-  kit: {
-    facesRight: false,
-    muzzle: [78, 188],
-    mouth: [100, 196],
-    parts: quad(kitBody, kitTail, kitHind, kitFore, kitHead, kitJaw, {
-      tail: [348, 214],
-      hind: [340, 336],
-      fore: [168, 318],
-      head: [178, 198],
-      jaw: [118, 188],
-    }),
-  },
-  stray: {
-    facesRight: false,
-    muzzle: [64, 168],
-    mouth: [86, 176],
-    parts: quad(strayBody, strayTail, strayHind, strayFore, strayHead, strayJaw, {
-      tail: [404, 300],
-      hind: [342, 354],
-      fore: [188, 336],
-      head: [176, 176],
-      jaw: [104, 164],
-    }),
-  },
-  coyote: {
-    facesRight: false,
-    muzzle: [52, 148],
-    mouth: [78, 162],
-    parts: quad(coyoteBody, coyoteTail, coyoteHind, coyoteFore, coyoteHead, coyoteJaw, {
-      tail: [378, 304],
-      hind: [344, 356],
-      fore: [192, 328],
-      head: [188, 164],
-      jaw: [100, 152],
-    }),
-  },
-  night: {
-    facesRight: false,
-    muzzle: [54, 154],
-    mouth: [82, 168],
-    parts: quad(nightBody, nightTail, nightHind, nightFore, nightHead, nightJaw, {
-      tail: [384, 308],
-      hind: [348, 360],
-      fore: [190, 332],
-      head: [192, 170],
-      jaw: [104, 158],
-    }),
-  },
-  raccoon: {
-    facesRight: false,
-    muzzle: [176, 142],
-    mouth: [186, 156],
-    parts: [
-      { cls: 'j j-tail', src: raccoonTail, pivot: [304, 348] },
-      { cls: 'j j-body', src: raccoonBody, pivot: [260, 320] },
-      { cls: 'j j-fore-near', src: raccoonFore, pivot: [166, 186] },
-      { cls: 'j j-head', src: raccoonHead, pivot: [240, 168] },
-      { cls: 'j j-jaw', src: raccoonJaw, pivot: [204, 144] },
-    ],
-  },
-  goose: {
-    facesRight: false,
-    muzzle: [56, 164],
-    mouth: [78, 170],
-    parts: [
-      { cls: 'j j-wing', src: gooseWing, pivot: [308, 176] },
-      { cls: 'j j-body', src: gooseBody, pivot: [260, 340] },
-      { cls: 'j j-foot-near', src: gooseFoot, pivot: [346, 400] },
-      { cls: 'j j-neck', src: gooseNeck, pivot: [228, 258] },
-      { cls: 'j j-beak', src: gooseBeak, pivot: [88, 164] },
-    ],
-  },
-  fleas: {
-    facesRight: true,
-    muzzle: [160, 240],
-    parts: [
-      { cls: 'j j-body', src: fleasBody, pivot: [260, 280] },
-      { cls: 'bug bug-1', src: fleasBug1, pivot: [140, 200] },
-      { cls: 'bug bug-2', src: fleasBug2, pivot: [150, 280] },
-      { cls: 'bug bug-3', src: fleasBug3, pivot: [160, 340] },
-      { cls: 'bug bug-4', src: fleasBug4, pivot: [300, 190] },
-    ],
-  },
-};
+type SheetId = keyof typeof SHEETS;
 
 interface Look {
   kind: CritterKind;
-  art: string;
+  sheet: SheetId;
   young?: boolean;
   alpha?: boolean;
+  night?: boolean;
 }
 
 const LOOKS: Record<string, Look> = {
-  'dog:lead': { kind: 'dog', art: 'lead' },
-  'dog:stray': { kind: 'dog', art: 'stray' },
-  'dog:yard': { kind: 'dog', art: 'stray' },
-  'cat:barn': { kind: 'cat', art: 'kit' },
-  'cat:kit': { kind: 'cat', art: 'kit', young: true },
-  'cat:alley': { kind: 'cat', art: 'kit', young: true },
-  'raccoon:bandit': { kind: 'raccoon', art: 'raccoon' },
-  'raccoon:dumpster': { kind: 'raccoon', art: 'raccoon' },
-  'goose:goose': { kind: 'goose', art: 'goose' },
-  'goose:guard': { kind: 'goose', art: 'goose' },
-  'coyote:coyote': { kind: 'coyote', art: 'coyote' },
-  'coyote:alpha': { kind: 'coyote', art: 'coyote', alpha: true },
-  'coyote:night': { kind: 'coyote', art: 'night' },
-  'bugs:fleas': { kind: 'bugs', art: 'fleas' },
+  'dog:lead': { kind: 'dog', sheet: 'dog' },
+  'dog:stray': { kind: 'dog', sheet: 'stray' },
+  'dog:yard': { kind: 'dog', sheet: 'stray' },
+  'cat:barn': { kind: 'cat', sheet: 'cat' },
+  'cat:kit': { kind: 'cat', sheet: 'calico', young: true },
+  'cat:alley': { kind: 'cat', sheet: 'calico', young: true },
+  'raccoon:bandit': { kind: 'raccoon', sheet: 'raccoon' },
+  'raccoon:dumpster': { kind: 'raccoon', sheet: 'raccoon' },
+  'goose:goose': { kind: 'goose', sheet: 'goose' },
+  'goose:guard': { kind: 'goose', sheet: 'goose' },
+  'coyote:coyote': { kind: 'coyote', sheet: 'coyote' },
+  'coyote:alpha': { kind: 'coyote', sheet: 'coyote', alpha: true },
+  'coyote:night': { kind: 'coyote', sheet: 'coyote', night: true },
+  'bugs:fleas': { kind: 'bugs', sheet: 'fleas' },
 };
 
-function pct(px: number): string {
-  return `${((px / STAGE) * 100).toFixed(2)}%`;
+const PROPS: Record<string, { sheet: SheetId; shade?: boolean }> = {
+  van: { sheet: 'van' },
+  van2: { sheet: 'van', shade: true },
+  pound_van: { sheet: 'van', shade: true },
+  truck: { sheet: 'truck' },
+  officer: { sheet: 'officer' },
+  officer_b: { sheet: 'officer', shade: true },
+  rookie: { sheet: 'officer' },
+  warden: { sheet: 'warden' },
+  captain: { sheet: 'warden', shade: true },
+  pound: { sheet: 'pound' },
+};
+
+const FPS = 12;
+let ticking = false;
+
+function reduced(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function pieceHtml(piece: Piece): string {
-  const [x, y] = piece.pivot;
-  return `<div class="${piece.cls}" style="transform-origin:${pct(x)} ${pct(y)}"><img src="${piece.src}" alt="" draggable="false" /></div>`;
+function showFrame(art: HTMLElement, frame: number): void {
+  const cols = Number(art.dataset.cols) || 1;
+  const rows = Number(art.dataset.rows) || 1;
+  const col = frame % cols;
+  const row = Math.floor(frame / cols);
+  const x = cols <= 1 ? 0 : (col / (cols - 1)) * 100;
+  const y = rows <= 1 ? 0 : (row / (rows - 1)) * 100;
+  art.style.backgroundPosition = `${x}% ${y}%`;
+}
+
+function tick(now: number): void {
+  const arts = document.querySelectorAll<HTMLElement>('.critter-art');
+  if (!arts.length) {
+    ticking = false;
+    return;
+  }
+  const freeze = reduced() || document.hidden;
+  for (const art of arts) {
+    const frames = Number(art.dataset.frames) || 1;
+    const host = art.closest('.critter');
+    const down = !!host?.classList.contains('pose-faint') || !!art.closest('.fighter.is-down');
+    if (freeze || down || frames < 2) {
+      showFrame(art, 0);
+      continue;
+    }
+    if (!art.dataset.born) art.dataset.born = String(now);
+    const elapsed = now - Number(art.dataset.born);
+    showFrame(art, Math.floor(elapsed / (1000 / FPS)) % frames);
+  }
+  requestAnimationFrame(tick);
+}
+
+function ensureTicker(): void {
+  if (ticking || typeof window === 'undefined') return;
+  ticking = true;
+  requestAnimationFrame(tick);
+}
+
+function spriteHtml(
+  sheetId: SheetId,
+  opts: {
+    kind?: CritterKind;
+    look?: string;
+    face?: boolean;
+    shade?: boolean;
+    down?: boolean;
+    young?: boolean;
+    alpha?: boolean;
+    night?: boolean;
+  },
+): string {
+  const sheet = SHEETS[sheetId];
+  // Heroes stand on the left and face right. Enemies stand on the right and face left.
+  const flip = !!opts.face;
+  const cls = [
+    'sprite',
+    'critter',
+    opts.kind ? `critter-${opts.kind}` : 'critter-prop',
+    opts.look ? `look-${opts.look}` : '',
+    flip ? 'face-flip' : '',
+    opts.shade || opts.night ? 'is-shade' : '',
+    opts.night ? 'is-night' : '',
+    opts.down ? 'pose-faint' : '',
+    opts.young ? 'is-young' : '',
+    opts.alpha ? 'is-alpha' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const [mx, my] = sheet.muzzle;
+  const kindAttr = opts.kind ? ` data-kind="${opts.kind}"` : '';
+  const lookAttr = opts.look ? ` data-look="${opts.look}"` : '';
+  return `<div class="${cls}"${kindAttr}${lookAttr}>
+    <div class="critter-art" data-frames="${sheet.frames}" data-cols="${sheet.cols}" data-rows="${sheet.rows}" style="--cols:${sheet.cols};--rows:${sheet.rows};background-image:url('${sheet.src}')"></div>
+    <span class="muzzle" style="left:${(mx * 100).toFixed(1)}%;top:${(my * 100).toFixed(1)}%"></span>
+  </div>`;
 }
 
 export function critterHtml(spec: CritterSpec, opts?: { face?: boolean; shade?: boolean; down?: boolean }): string {
   const look = LOOKS[`${spec.kind}:${spec.look}`] ?? LOOKS['dog:lead']!;
-  const art = ARTS[look.art] ?? ARTS.lead!;
-  // Heroes stand on the left and face right. Enemies stand on the right and face left.
-  const wantRight = !opts?.face;
-  const flip = wantRight !== art.facesRight;
-  const cls = [
-    'sprite',
-    'puppet',
-    'cut',
-    `puppet-${spec.kind}`,
-    `look-${spec.look}`,
-    flip ? 'face-flip' : '',
-    opts?.shade ? 'is-shade' : '',
-    opts?.down ? 'pose-faint' : '',
-    look.young ? 'is-young' : '',
-    look.alpha ? 'is-alpha' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const mouth = art.mouth
-    ? `<div class="mouth" style="left:${pct(art.mouth[0])};top:${pct(art.mouth[1])}"></div>`
-    : '';
-  const [mx, my] = art.muzzle;
-  // Jaw and beak sit over the mouth. Everything else is already in paint order.
-  const under = art.parts.filter((part) => !part.cls.includes('jaw') && !part.cls.includes('beak'));
-  const over = art.parts.filter((part) => part.cls.includes('jaw') || part.cls.includes('beak'));
-  return `<div class="${cls} is-loading" data-kind="${spec.kind}" data-look="${spec.look}" style="--nose:${art.facesRight ? 1 : -1}">
-    <div class="stage" style="width:${STAGE}px;height:${STAGE}px"><div class="j-rig">${under.map(pieceHtml).join('')}${mouth}${over.map(pieceHtml).join('')}<span class="muzzle" style="left:${pct(mx)};top:${pct(my)}"></span><span class="dust" style="left:${pct(mx)};top:86%"></span><span class="claws" aria-hidden="true"></span></div></div>
-  </div>`;
+  return spriteHtml(look.sheet, {
+    kind: spec.kind,
+    look: spec.look,
+    face: opts?.face,
+    shade: opts?.shade,
+    down: opts?.down,
+    young: look.young,
+    alpha: look.alpha,
+    night: look.night,
+  });
 }
 
-export function revealCritters(root: ParentNode = document): void {
-  root.querySelectorAll<HTMLElement>('.cut.is-loading').forEach((el) => {
-    const imgs = [...el.querySelectorAll('img')];
-    if (!imgs.length) {
-      el.classList.remove('is-loading');
-      return;
-    }
-    let left = imgs.length;
-    const done = () => {
-      left -= 1;
-      if (left <= 0) el.classList.remove('is-loading');
-    };
-    for (const img of imgs) {
-      if (img.complete) done();
-      else {
-        img.addEventListener('load', done, { once: true });
-        img.addEventListener('error', done, { once: true });
-      }
-    }
+/** Officers, vans, and the pound. Same looping sheets as the animals. */
+export function propHtml(defId: string, opts?: { face?: boolean; shade?: boolean; down?: boolean }): string {
+  const prop = PROPS[defId] ?? PROPS.van!;
+  return spriteHtml(prop.sheet, {
+    face: opts?.face ?? true,
+    shade: opts?.shade || prop.shade,
+    down: opts?.down,
   });
+}
+
+export function revealCritters(_root: ParentNode = document): void {
+  ensureTicker();
 }

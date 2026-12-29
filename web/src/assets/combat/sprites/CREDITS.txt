@@ -1,0 +1,7 @@
+Combat sprites are CC0 1.0 animations from Pixel Grove by Goemon (goemon-labs),
+packed as PNG sheets by Rare-Works/pixel-grove-sheets.
+
+https://github.com/goemon-labs/pixel-grove
+https://github.com/Rare-Works/pixel-grove-sheets
+
+The maker says the sprites were made with AI. No credit is required.
