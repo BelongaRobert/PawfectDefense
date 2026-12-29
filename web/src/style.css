@@ -1082,7 +1082,8 @@ h3 {
   pointer-events: none;
 }
 
-.sprite.face-flip {
+.sprite.face-flip,
+.fighter .sprite.face-flip {
   --face: -1;
 }
 

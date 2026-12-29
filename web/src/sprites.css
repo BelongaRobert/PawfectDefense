@@ -1,7 +1,6 @@
 /* Looping CC0 sprite sheets. One whole drawing per frame, no cut-up joints. */
 
 .sprite.critter {
-  --face: 1;
   position: relative;
   display: block;
   overflow: visible;
