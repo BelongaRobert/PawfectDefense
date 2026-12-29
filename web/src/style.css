@@ -1082,7 +1082,8 @@ h3 {
   pointer-events: none;
 }
 
-.sprite.face-flip {
+.sprite.face-flip,
+.fighter .sprite.face-flip {
   --face: -1;
 }
 
@@ -1107,11 +1108,11 @@ h3 {
   height: 7.4rem;
 }
 
-.fighter:has(.puppet) .plate {
+.fighter:has(.critter) .plate {
   margin-top: 0.35rem;
 }
 
-.fighter:has(.puppet)::after {
+.fighter:has(.critter)::after {
   bottom: 3.05rem;
   left: 22%;
   right: 22%;
@@ -1288,8 +1289,8 @@ h3 {
   animation: hit-react 0.38s ease;
 }
 
-.fighter.fx-hit .sprite.puppet {
-  animation: hit-react-cut 0.38s ease;
+.fighter.fx-hit .sprite.critter {
+  animation: hit-react 0.38s ease;
 }
 
 .dmg-float {

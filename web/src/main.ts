@@ -1,12 +1,6 @@
 import './style.css';
-import './puppets.css';
+import './sprites.css';
 import fieldUrl from './assets/combat/field.webp';
-import vanUrl from './assets/combat/van.webp';
-import truckUrl from './assets/combat/truck.webp';
-import wardenUrl from './assets/combat/warden.webp';
-import officerUrl from './assets/combat/officer.webp';
-import poundUrl from './assets/combat/pound.webp';
-import captainUrl from './assets/combat/captain.webp';
 import { initNativeShell } from './native';
 import { playCritterPose } from './critter-fx';
 import { cardName, cardText, getCard } from './game/cards';
@@ -19,6 +13,7 @@ import {
   critterHtml,
   playMotion,
   poseRepeatsPerHit,
+  propHtml,
   revealCritters,
   type CritterKind,
 } from './game/critters';
@@ -93,25 +88,6 @@ let sheet: { title: string; cards: CardInstance[]; pick: 'shop-remove' | null } 
 let offerPeek = false;
 /** Lead chosen on the title screen. The run stores its own copy once Play is pressed. */
 let cast: CharacterId = 'lead';
-
-const ENEMY_ART: Record<string, string> = {
-  van: vanUrl,
-  van2: vanUrl,
-  pound_van: vanUrl,
-  warden: wardenUrl,
-  officer: officerUrl,
-  officer_b: officerUrl,
-  rookie: officerUrl,
-  captain: captainUrl,
-  truck: truckUrl,
-  pound: poundUrl,
-};
-
-/**
- * Painted looking right. Foes stand on the right of the yard, so this art is
- * mirrored and they look back at the player. Everything else already looks left.
- */
-const MIRROR_ENEMY = new Set(['captain']);
 
 interface CombatSnap {
   turn: number;
@@ -674,10 +650,6 @@ function mapNode(s: RunState, node: MapNode, locked = false): string {
   `;
 }
 
-function enemyArt(defId: string): string {
-  return ENEMY_ART[defId] ?? vanUrl;
-}
-
 function takeSnap(combat: CombatState): CombatSnap {
   const enemies: CombatSnap['enemies'] = {};
   for (const enemy of combat.enemies) enemies[enemy.uid] = { hp: enemy.hp, block: enemy.block };
@@ -840,7 +812,7 @@ function fighterEnemy(enemy: CombatState['enemies'][number], combat: CombatState
   const spec = critterForEnemy(enemy.defId);
   const portrait = spec
     ? critterHtml(spec, { face: true, shade, down: !alive })
-    : `<img class="sprite${shade ? ' is-shade' : ''}${MIRROR_ENEMY.has(enemy.defId) ? ' face-flip' : ''}" src="${enemyArt(enemy.defId)}" alt="" draggable="false" />`;
+    : propHtml(enemy.defId, { face: true, shade, down: !alive });
   return `
     <button class="fighter ${fx} ${alive ? '' : 'is-down'} ${aiming ? 'is-aim' : ''}" type="button" data-act="enemy" data-id="${escapeHtml(enemy.uid)}" ${aiming ? '' : 'disabled'}>
       ${intent ? intentHtml(intent) : ''}
@@ -888,17 +860,17 @@ function paintEnemy(node: HTMLElement, enemy: CombatState['enemies'][number], co
   if (aiming) node.removeAttribute('disabled');
   else node.setAttribute('disabled', '');
   paintPlate(node, enemy.hp, enemy.maxHp, enemy, enemy.name);
-  const puppet = node.querySelector<HTMLElement>('.puppet');
+  const critter = node.querySelector<HTMLElement>('.critter');
   if (!alive) {
     node.querySelector('.intent-bubble')?.remove();
-    puppet?.classList.add('pose-faint');
-    puppet?.classList.remove('is-stalk', 'is-guard');
+    critter?.classList.add('pose-faint');
+    critter?.classList.remove('is-stalk', 'is-guard');
     return;
   }
-  if (puppet) {
+  if (critter) {
     const upcoming = intentView(enemy, combat.player);
-    puppet.classList.toggle('is-stalk', upcoming.kind === 'attack');
-    puppet.classList.toggle('is-guard', upcoming.kind === 'block');
+    critter.classList.toggle('is-stalk', upcoming.kind === 'attack');
+    critter.classList.toggle('is-guard', upcoming.kind === 'block');
   }
   const intent = intentView(enemy, combat.player);
   const key = `${intent.label} ${intent.value}`;
@@ -1162,7 +1134,7 @@ function heroName(): string {
 }
 
 function critterKindOf(node: HTMLElement): CritterKind | null {
-  const kind = node.querySelector<HTMLElement>('.puppet')?.dataset.kind;
+  const kind = node.querySelector<HTMLElement>('.critter')?.dataset.kind;
   if (kind === 'dog' || kind === 'cat' || kind === 'raccoon' || kind === 'goose' || kind === 'coyote' || kind === 'bugs') {
     return kind;
   }
